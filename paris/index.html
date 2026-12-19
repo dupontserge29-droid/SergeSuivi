@@ -108,7 +108,7 @@ td select{min-height:40px;padding:6px 8px;width:auto}
     </section>
   </div>
 
-  <section class="card sec">
+  <section class="card sec" id="addsec">
     <h2>Nouveau pari</h2>
     <form id="addform">
       <label>Date<input id="f-date" type="date" required></label>
@@ -153,7 +153,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
 const START=145.57;
-let bets=[],start=START,db=null,lastDel=null,toastT;
+let ro_=false,bets=[],start=START,db=null,lastDel=null,toastT;
 
 const pnl=b=>{const s=+b.stake||0,o=+b.odds||0;switch(b.status){case'won':return s*(o-1);case'lost':return -s;case'cash':return (+b.cashout||0)-s;default:return 0}};
 const settled=b=>b.status&&b.status!=='open';
@@ -228,9 +228,9 @@ function render(){
     <td>${esc(b.book)}</td>
     <td class="n">${esc((+b.odds||0).toFixed(2).replace('.',','))}</td>
     <td class="n">${esc(eur(+b.stake||0))}</td>
-    <td><select class="st" aria-label="Résultat">${Object.entries(LBL).map(([v,l])=>`<option value="${v}"${b.status===v?' selected':''}>${l}</option>`).join('')}</select></td>
+    <td>${ro_?esc(LBL[b.status]||''):`<select class="st" aria-label="Résultat">${Object.entries(LBL).map(([v,l])=>`<option value="${v}"${b.status===v?' selected':''}>${l}</option>`).join('')}</select>`}</td>
     <td class="n ${cls(p)}">${settled(b)?esc(sgn(p)):'<span class="status">gain possible '+esc(eur((+b.stake||0)*(+b.odds||0)))+'</span>'}</td>
-    <td><button class="del" aria-label="Supprimer ce pari" title="Supprimer">✕</button></td></tr>`}).join('');
+    <td>${ro_?'':'<button class="del" aria-label="Supprimer ce pari" title="Supprimer">✕</button>'}</td></tr>`}).join('');
   $('empty').hidden=!!list.length;
   if(!all.length)$('empty').textContent='Aucun pari pour l\u2019instant. Ajoute ton premier pari au-dessus.';
   else if(!list.length)$('empty').textContent='Aucun pari ne correspond à ta recherche.';
@@ -289,6 +289,8 @@ function toast(msg,undo){$('toastmsg').textContent=msg;$('undo').hidden=!undo;$(
 /* ---------- démarrage ---------- */
 const ld=local.load();bets=ld.bets||[];render();
 (async()=>{
+  /* version site : les paris viennent du fichier bets.json, saisis par Claude */
+  try{const r=await fetch('bets.json',{cache:'no-store'});if(r.ok){const j=await r.json();ro_=true;bets=Array.isArray(j.bets)?j.bets:[];if(+j.bankroll)start=+j.bankroll;$('addsec').hidden=true;$('bk0').textContent='Bankroll de départ : '+eur(start);$('sync').textContent='Paris saisis par Claude à partir de tes captures d\u2019écran'+(j.updated?', mis à jour le '+fdate(j.updated):'')+'.';render();return}}catch{}
   const timer=setTimeout(()=>{$('sync').textContent='Tes données en ligne ne répondent pas encore. Les changements restent sur cet appareil en attendant.'},10000);
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){clearTimeout(timer);$('sync').textContent='Enregistrement sur cet appareil uniquement.';return}
