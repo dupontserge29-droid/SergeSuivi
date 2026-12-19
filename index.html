@@ -305,70 +305,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   <nav class="sh-bar" id="periode" aria-label="Période">
     <span class="sh-bar-label">Période</span>
     <span class="sh-seg" data-draw="periode-btns" data-source="periodes" role="group" aria-label="Période"></span>
-    <button type="button" class="sh-add" id="btn-ajouter" aria-expanded="false" aria-controls="saisie">＋ Ajouter mes heures</button>
+    
   </nav>
 
-  <section class="sh-card sh-form-card" id="saisie" hidden>
-    <div class="sh-card-head">
-      <div>
-        <h2 class="sh-h2">Ajouter une journée</h2>
-        <p class="sh-note">Une saisie remplace la journée du même jour. Type Travail : indique début, fin et pause. Pour vacances, récup, maladie, accident ou congé, choisis seulement le type.</p>
-      </div>
-      <button type="button" class="sh-close" id="btn-fermer" aria-label="Fermer">✕</button>
-    </div>
-    <div class="sh-auth">
-      <div data-auth-out>
-        <p class="sh-note">Pour enregistrer des heures, connecte-toi : tu reçois un lien par e-mail (sans mot de passe). Seul le propriétaire du site peut enregistrer.</p>
-        <form id="form-auth" class="sh-auth-form">
-          <input type="email" name="email" required placeholder="ton e-mail" autocomplete="email">
-          <button type="submit" class="sh-save">Recevoir le lien</button>
-        </form>
-        <p class="sh-msg" id="auth-msg" hidden></p>
-      </div>
-      <p class="sh-note" data-auth-in hidden>Connecté : <b data-auth-email></b> · <button type="button" class="sh-del" id="btn-logout">Se déconnecter</button></p>
-    </div>
-    <form class="sh-form" id="form-saisie" autocomplete="off">
-      <label class="sh-field"><span>Date</span><input type="date" name="date" required min="2026-11-01" max="2027-12-31"></label>
-      <label class="sh-field"><span>Type</span>
-        <select class="dash-select" name="type">
-          <option value="Travail">Travail</option>
-          <option value="Vacances">Vacances</option>
-          <option value="Récup">Récup</option>
-          <option value="Maladie">Maladie</option>
-          <option value="Accident">Accident</option>
-          <option value="Congé">Congé</option>
-          <option value="Férié">Férié</option>
-        </select>
-      </label>
-      <label class="sh-field" data-travail><span>Début</span><input type="time" name="debut" value="09:00"></label>
-      <label class="sh-field" data-travail><span>Fin</span><input type="time" name="fin" value="18:00"></label>
-      <label class="sh-field" data-travail><span>Pause (min)</span><input type="number" name="pause_min" value="30" min="0" max="600" step="5"></label>
-      <label class="sh-field sh-field-wide"><span>Remarque</span><input type="text" name="remarque" maxlength="200" placeholder="Facultatif"></label>
-      <div class="sh-form-foot">
-        <p class="sh-preview" id="apercu" data-draw="apercu" aria-live="polite"></p>
-        <button type="submit" class="sh-save">Enregistrer</button>
-      </div>
-      <p class="sh-msg sh-ok" id="msg-ok" hidden>Journée enregistrée. Les chiffres sont à jour.</p>
-      <p class="sh-msg sh-bad" id="msg-err" hidden>La journée n'a pas été enregistrée. Réessaie.</p>
-      <p class="sh-msg sh-bad" id="msg-champs" hidden>Indique une date, et pour du travail un début et une fin.</p>
-    </form>
-    <h3 class="sh-h3">Mes saisies</h3>
-    <p class="sh-note" data-draw="saisies-vide"></p>
-    <div class="sh-tbl-wrap">
-      <table class="sh-tbl" data-source="saisies" data-row-key="date">
-        <thead><tr>
-          <th data-field="date">Date</th>
-          <th data-field="type">Type</th>
-          <th data-field="debut">Début</th>
-          <th data-field="fin">Fin</th>
-          <th class="num" data-field="pause_min">Pause</th>
-          <th data-field="remarque">Remarque</th>
-          <th><span class="sh-sr">Supprimer</span></th>
-        </tr></thead>
-        <tbody data-draw="tbl-saisies"></tbody>
-      </table>
-    </div>
-  </section>
+  
 
   <section class="sh-kpis" id="kpis">
     <div class="sh-card sh-kpi sh-clic" data-acc="0" role="button" tabindex="0" aria-expanded="false" aria-controls="detail" id="kpi-heures" data-embeddable>
@@ -506,7 +446,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       <li>Objectif : 8,5 h par jour ouvré (lundi–vendredi hors férié VD), compté sur tout le mois à l'avance. Vacances, récup, maladie, accident, congé et férié : objectif 0.</li>
       <li>Heures sup du mois = heures effectuées − objectif du mois ; le solde est reporté de mois en mois.</li>
       <li>Une heure travaillée le week-end ou un jour férié compte entièrement en heures sup.</li>
-      <li>Les chiffres viennent du fichier Suivi_heures_v3 (état au 19 décembre 2026). Les journées ajoutées avec « Ajouter mes heures » sont enregistrées en ligne et visibles sur tous les appareils.</li>
+      <li>Les chiffres viennent du fichier Suivi_heures_v3 (état au 19 décembre 2026). Les journées sont saisies en répondant au rappel quotidien dans Claude.</li>
     </ul>
   </details>
 </div>
@@ -1285,7 +1225,7 @@ dash.calc("frais_cat", {
 </script>
 
 </div>
-<p class="sh-site-foot">Données de base : fichier Suivi_heures_v3 (19 décembre 2026). Les journées saisies ici sont enregistrées en ligne (Supabase) et visibles par tous ceux qui ont l'adresse du site.</p>
+<p class="sh-site-foot">Données de base : fichier Suivi_heures_v3 (19 décembre 2026). Les journées sont saisies en répondant au rappel quotidien dans Claude et enregistrées en ligne (Supabase).</p>
 <script>window.__SH_BOOT__();</script>
 </body>
 </html>
