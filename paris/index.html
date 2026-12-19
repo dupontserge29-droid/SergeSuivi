@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gestion paris sportifs</title>
+<title>SergeSuivi · Paris sportifs</title>
 <meta name="claude:search" content="Tableau de bord pour suivre ses paris sportifs : bankroll, bénéfice net, ROI, taux de réussite et historique des paris. On ajoute chaque pari à la main ou depuis une capture d'écran lue par Claude, puis on le marque gagné, perdu ou remboursé. Bandeau bleu ciel avec les chiffres clés, courbe de bankroll et barres par sport et par bookmaker. Aussi appelé bet tracker, suivi de bankroll ou carnet de paris.">
 <style>
 :root{color-scheme:dark;--bg:#111114;--card:#1b1b20;--ink:#f2f2f5;--mute:#a1a1aa;--line:#2e2e35;--band:#111114;--band2:#111114;--pri:#5b8ff0;--acc:#f0a63a;--win:#3fc48a;--loss:#ff6b7f;--shadow:none;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
@@ -18,7 +18,7 @@ h2{font-size:18px;font-weight:600;margin-bottom:14px}
 .band{background:var(--bg);color:var(--ink);padding:0 0 8px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);margin-bottom:24px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
-.tabs{display:flex;gap:6px}.tabs a{padding:8px 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tabs .brand{font-family:var(--serif);font-weight:400;font-size:20px;margin-right:10px}.tabs a{padding:8px 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:500;color:var(--mute)}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 .sub{margin:8px 0 0;font-size:15px;color:var(--mute);max-width:60ch}
@@ -103,7 +103,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 <body>
 <header class="band">
   <div class="wrap">
-    <nav class="nav"><span class="tabs"><a href="https://dupontserge29-droid.github.io/suivi_des_heures/">Heures</a><a href="https://dupontserge29-droid.github.io/suivi_des_heures/paris/" aria-current="page">Paris sportifs</a></span><span class="pill" id="bk0">Bankroll de départ · 145,57 €</span></nav>
+    <nav class="nav"><span class="tabs"><b class="brand">SergeSuivi</b><a id="t-h" href="https://dupontserge29-droid.github.io/SergeSuivi/">Heures</a><a id="t-p" href="https://dupontserge29-droid.github.io/SergeSuivi/paris/" aria-current="page">Paris sportifs</a></span><span class="pill" id="bk0">Bankroll de départ · 145,57 €</span></nav>
     <div class="top">
       <div>
         <h1 id="headline">Ma bankroll</h1>
@@ -449,6 +449,7 @@ addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f
 (async()=>{try{sample=await window.claude?.use?.('sample')}catch{sample=null}if(sample&&!ro_)$('capsec').hidden=false})();
 
 /* ---------- démarrage ---------- */
+if(location.hostname.endsWith('github.io')){$('t-h').href='../';$('t-p').href='./'}
 const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
 (async()=>{
   /* version site : les paris viennent de la base Supabase (lecture seule), sinon du fichier bets.json */
