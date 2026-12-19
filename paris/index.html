@@ -67,6 +67,8 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 .s-lost{background:light-dark(#fde8e8,#3a1517);color:var(--loss);border-color:transparent}
 .s-open{background:light-dark(#fdf4dc,#3a3012);color:light-dark(#8a6a10,#e9c869);border-color:transparent}
 .s-void,.s-cash{background:var(--line);color:var(--mute);border-color:transparent}
+.cobtn{min-height:36px;padding:4px 12px;font-size:13px;margin-inline-start:8px;border-color:var(--acc);color:var(--acc)}
+.cof{display:inline-flex;gap:6px;align-items:center}.cof input{width:9em;min-height:38px;padding:6px 10px}.cof button{min-height:38px;padding:4px 12px}
 .del{border:0;background:none;color:var(--mute);min-width:44px;font-weight:400}
 .del:hover{color:var(--loss)}
 .note{font-size:13px;color:var(--mute);margin:12px 0 0}
@@ -229,7 +231,7 @@ const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.sl
 
 const START=145.57,GOAL=300;
 let defGoal=GOAL;const goalOf=m=>goals[m]||defGoal;
-let ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
+let cashVal='',cashId=null,ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
 
 const pnl=b=>{const s=+b.stake||0,o=+b.odds||0;switch(b.status){case'won':return s*(o-1);case'lost':return -s;case'cash':return (+b.cashout||0)-s;default:return 0}};
 const settled=b=>b.status&&b.status!=='open';
@@ -316,8 +318,9 @@ function render(){
     <td class="n">${esc((+b.odds||0).toFixed(2).replace('.',','))}</td>
     <td class="n">${esc(eur(+b.stake||0))}</td>
     <td>${ro_?`<span class="badge s-${esc(b.status)}">${esc(LBL[b.status]||'')}</span>`:`<select class="st s-${esc(b.status)}" aria-label="Résultat">${Object.entries(LBL).map(([v,l])=>`<option value="${v}"${b.status===v?' selected':''}>${l}</option>`).join('')}</select>`}</td>
-    <td class="n ${cls(p)}">${settled(b)?esc(sgn(p)):'<span class="status">gain possible '+esc(eur((+b.stake||0)*(+b.odds||0)))+'</span>'}</td>
+    <td class="n ${cls(p)}">${cashId===b.id?`<form class="cof"><input class="coin" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Montant encaissé" aria-label="Montant encaissé en euros" value="${esc(cashVal)}" required><button class="go" type="submit">OK</button><button type="button" class="cocancel" aria-label="Annuler">✕</button></form>`:settled(b)?esc(sgn(p))+(b.status==='cash'?'<small class="status" style="display:block">encaissé '+esc(eur(+b.cashout||0))+'</small>':''):'<span class="status">gain possible '+esc(eur((+b.stake||0)*(+b.odds||0)))+'</span>'+(ro_?'':' <button class="cobtn">Cash-out</button>')}</td>
     <td>${ro_?'':'<button class="del" aria-label="Supprimer ce pari" title="Supprimer">✕</button>'}</td></tr>`}).join('');
+  if(cashId){const i=document.querySelector('.coin');if(i&&document.activeElement===document.body)i.focus()}
   $('empty').hidden=!!list.length;
   if(!all.length)$('empty').textContent='Aucun pari pour l\u2019instant. Ajoute ton premier pari au-dessus.';
   else if(!list.length)$('empty').textContent='Aucun pari ne correspond à ta recherche.';
@@ -403,9 +406,21 @@ $('q').addEventListener('input',render);$('fs').addEventListener('change',render
 $('rows').addEventListener('change',async e=>{
   if(!e.target.classList.contains('st'))return;
   const id=e.target.closest('tr').dataset.id,b=bets.find(x=>x.id===id);if(!b)return;
-  const nb={...b,status:e.target.value};
-  if(nb.status==='cash'&&nb.cashout==null)nb.cashout=+(b.stake||0);
+  if(e.target.value==='cash'){openCash(id);return}
+  const nb={...b,status:e.target.value};delete nb.cashout;
   try{await saveBet(nb)}catch{toast('Impossible d\u2019enregistrer',null)}
+});
+function openCash(id){const b=bets.find(x=>x.id===id);cashVal=b&&b.cashout!=null?String(b.cashout):'';cashId=id;render();const i=document.querySelector('.coin');if(i)i.focus()}
+$('rows').addEventListener('input',e=>{if(e.target.classList.contains('coin'))cashVal=e.target.value});
+$('rows').addEventListener('submit',async e=>{
+  if(!e.target.classList.contains('cof'))return;e.preventDefault();
+  const id=e.target.closest('tr').dataset.id,b=bets.find(x=>x.id===id);if(!b)return;
+  const v=+e.target.querySelector('.coin').value;if(!(v>=0))return;
+  cashId=null;try{await saveBet({...b,status:'cash',cashout:v});toast('Cash-out de '+eur(v)+' enregistré',null)}catch{toast('Impossible d\u2019enregistrer',null);render()}
+});
+$('rows').addEventListener('click',e=>{
+  if(e.target.classList.contains('cobtn'))openCash(e.target.closest('tr').dataset.id);
+  else if(e.target.classList.contains('cocancel')){cashId=null;render()}
 });
 $('rows').addEventListener('click',async e=>{
   if(!e.target.classList.contains('del'))return;
