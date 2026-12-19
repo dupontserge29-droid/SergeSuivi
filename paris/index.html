@@ -453,7 +453,7 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
 (async()=>{
   /* version site : les paris viennent de la base Supabase (lecture seule), sinon du fichier bets.json */
   const SB='https://qxycajpszesuuxurhpvg.supabase.co/rest/v1/',KEY='sb_publishable_tfebJ12YsN9j4iIos4fa9g_tCqJuq1r';
-  const sbGet=t=>fetch(SB+t,{headers:{apikey:KEY,Authorization:'Bearer '+KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+  const sbGet=t=>fetch(SB+t,{headers:{apikey:KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()});
   const siteMode=()=>{ro_=true;$('addsec').hidden=true;$('goalform').hidden=true;$('capsec').hidden=true};
   let sig='';
   async function loadSB(){
