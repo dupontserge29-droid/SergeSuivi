@@ -22,7 +22,25 @@ h2{font-size:18px;font-weight:600;margin-bottom:14px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:500;color:var(--mute)}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 .sub{margin:8px 0 0;font-size:15px;color:var(--mute);max-width:60ch}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:26px}
+.kpi{position:relative;overflow:hidden;padding-top:22px!important}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:4px}
+.kpi:nth-child(1)::before{background:#5b8ff0}.kpi:nth-child(2)::before{background:#f0944f}.kpi:nth-child(3)::before{background:#a685fa}.kpi:nth-child(4)::before{background:#f06b98}.kpi:nth-child(5)::before{background:#2cc49a}
+.kpi>span{text-transform:uppercase;letter-spacing:.08em;font-size:12px!important}
+.seg{border-radius:999px!important;padding:3px;gap:2px}.seg button{border:0!important;border-radius:999px!important;min-height:34px!important}
+.seg.months{border-radius:12px!important}.seg.months button{border-radius:8px!important}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:20px;align-items:stretch}
+@media(max-width:640px){.hero{grid-template-columns:1fr}}
+.hero-text{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.eyebrow{margin:0;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:42px;line-height:1.1;letter-spacing:-.01em;margin:0}
+.lede{margin:0;color:var(--mute);max-width:60ch;font-size:15px;line-height:1.55}
+.hero-num{position:relative;overflow:hidden;border-radius:16px;padding:22px;color:#fff;background:#5b8ff0;display:flex;flex-direction:column;justify-content:center}
+.hero-num::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero-num::before{content:"";position:absolute;right:30px;bottom:-60px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hl{margin:0;font-size:12.5px;opacity:.85;position:relative;z-index:1}
+.hv{margin:4px 0;font-family:var(--serif);font-weight:400;font-size:61px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative;z-index:1}
+@media(max-width:400px){.hv{font-size:48px}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
 .kpi span{display:block;font-size:12.5px;color:var(--mute)}
 .kpi .big{font-size:28px;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -119,15 +137,19 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 <header class="sx-top"><nav class="sx-nav" aria-label="SergeSuivi"><b class="sx-brand">SergeSuivi</b><a id="t-h" href="https://dupontserge29-droid.github.io/SergeSuivi/">Heures</a><a id="t-p" href="https://dupontserge29-droid.github.io/SergeSuivi/paris/" aria-current="page">Paris sportifs</a></nav></header>
 <header class="band">
   <div class="wrap">
-    <div class="top">
-      <div>
-        <h1 id="headline">Ma bankroll</h1>
-        <p class="pill" id="bk0" style="margin:12px 0 0">Bankroll de départ · 145,57 €</p>
-        <p class="sub" id="subline">Ajoute tes paris pour voir tes résultats.</p>
+    <div class="hero">
+      <div class="hero-text">
+        <p class="eyebrow" id="eyebrow">Paris sportifs · Serge Dupont</p>
+        <h1>Suivi des paris</h1>
+        <p class="lede" id="subline">Ajoute tes paris pour voir tes résultats.</p>
+      </div>
+      <div class="hero-num">
+        <p class="hl">Bankroll actuelle</p>
+        <p class="hv" id="k-bank">–</p>
+        <p class="hl"><span id="bk0">Bankroll de départ · 145,57 €</span><span id="k-bank2"></span></p>
       </div>
     </div>
     <div class="kpis">
-      <div class="kpi main"><span>Bankroll actuelle</span><div class="big" id="k-bank">–</div><small id="k-bank2"></small></div>
       <div class="kpi"><span>Bénéfice net</span><div class="big" id="k-profit">–</div></div>
       <div class="kpi"><span>ROI</span><div class="big" id="k-roi">–</div></div>
       <div class="kpi"><span>Taux de réussite</span><div class="big" id="k-rate">–</div></div>
@@ -294,7 +316,7 @@ function render(){
   const mvBefore=per?moves.filter(m=>mk(m)<per).reduce((s,m)=>s+(+m.amount||0),0):0;
   const mvUpto=per?moves.filter(m=>mk(m)<=per).reduce((s,m)=>s+(+m.amount||0),0):moves.reduce((s,m)=>s+(+m.amount||0),0);
   const bank=start+upto-mvUpto;
-  $('k-bank2').textContent=mvUpto?'dont '+eur(mvUpto)+' retirés':'';
+  $('k-bank2').textContent=mvUpto?' · dont '+eur(mvUpto)+' retirés':'';
   const cls=n=>n>0?'pos':n<0?'neg':'';
 
   $('k-bank').textContent=eur(bank);
@@ -306,11 +328,12 @@ function render(){
   $('k-odds').textContent=avg?avg.toFixed(2).replace('.',','):'–';
   $('k-open').textContent=String(open.length);$('k-open2').textContent=open.length?eur(openStake)+' misés':'';
 
-  if(!all.length){$('headline').textContent=per?perLabel(per)+' : aucun pari':'Ma bankroll';$('subline').textContent='Ajoute tes paris pour suivre ta bankroll.'}
+  $('eyebrow').textContent=(!per?'Depuis le début':per.length===4?'Année '+per:monthName(per))+' · Serge Dupont';
+  if(!all.length){$('subline').textContent=(per?perLabel(per)+', aucun pari.':'Aucun pari pour l\u2019instant.')+' Envoie-moi tes paris pour suivre ta bankroll.'}
   else{
     const pre=per?perLabel(per)+' : ':'';
-    $('headline').textContent=pre+(profit>=0?(profit>0?'tu es en positif de '+eur(profit):'tu es à l\u2019équilibre'):'tu es en négatif de '+eur(-profit)).replace(/^./,c=>pre?c:c.toUpperCase());
-    $('subline').textContent=done.length+' paris terminés, '+wins+' gagnants'+(staked?', ROI de '+roi.toFixed(1).replace('.',',')+' %':'')+'.';
+    const head=pre.replace(' : ',', ')+(profit>=0?(profit>0?'tu es en positif de '+eur(profit):'tu es à l\u2019équilibre'):'tu es en négatif de '+eur(-profit)).replace(/^./,c=>pre?c:c.toUpperCase());
+    $('subline').textContent=head+'. '+done.length+' paris terminés, '+wins+' gagnants'+(staked?', ROI de '+roi.toFixed(1).replace('.',',')+' %':'')+'.';
   }
 
   /* séries */
