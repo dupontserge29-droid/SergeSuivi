@@ -62,9 +62,7 @@ td select{min-height:40px;padding:6px 8px;width:auto}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
 #toast.on{display:flex}#toast button{min-height:36px;background:var(--acc);border:0;color:#1a0d00}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
-.bk{display:flex;gap:8px;align-items:end}
-.bk label{color:inherit;opacity:.85}
-.bk input{width:8em;background:light-dark(#fff,#0b1726)}
+.bk{margin:0;font-weight:600;font-size:17px}
 .sec{margin-top:20px}
 .status{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:6em minmax(0,1fr) 5em}}
@@ -78,10 +76,7 @@ td select{min-height:40px;padding:6px 8px;width:auto}
         <h1 id="headline">Ma bankroll</h1>
         <p class="sub" id="subline">Ajoute tes paris pour voir tes résultats.</p>
       </div>
-      <form class="bk" id="bkform">
-        <label>Bankroll de départ (€)<input id="bk0" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <button type="submit">OK</button>
-      </form>
+      <p class="bk" id="bk0">Bankroll de départ : 145,57 €</p>
     </div>
     <div class="kpis">
       <div class="kpi main"><span>Bankroll actuelle</span><div class="big" id="k-bank">–</div></div>
@@ -157,7 +152,8 @@ const LBL={open:'En cours',won:'Gagné',lost:'Perdu',void:'Remboursé',cash:'Cas
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
-let bets=[],start=0,db=null,lastDel=null,toastT;
+const START=145.57;
+let bets=[],start=START,db=null,lastDel=null,toastT;
 
 const pnl=b=>{const s=+b.stake||0,o=+b.odds||0;switch(b.status){case'won':return s*(o-1);case'lost':return -s;case'cash':return (+b.cashout||0)-s;default:return 0}};
 const settled=b=>b.status&&b.status!=='open';
@@ -172,10 +168,6 @@ async function saveBet(b){
 async function delBet(id){
   if(db)await db.doc('bets/'+id).delete();
   else{bets=bets.filter(b=>b.id!==id);local.save();render()}
-}
-async function saveStart(v){
-  if(db)await db.doc('settings/main').set({start:v});
-  else{start=v;local.save();render()}
 }
 
 /* ---------- rendu ---------- */
@@ -199,9 +191,8 @@ function render(){
   const avg=all.length?all.reduce((s,b)=>s+(+b.odds||0),0)/all.length:0;
   $('k-odds').textContent=avg?avg.toFixed(2).replace('.',','):'–';
   $('k-open').textContent=open.length?open.length+' · '+eur(openStake):'0';
-  if($('bk0')!==document.activeElement)$('bk0').value=start||'';
 
-  if(!all.length){$('headline').textContent='Ma bankroll';$('subline').textContent='Indique ta bankroll de départ puis ajoute tes paris.'}
+  if(!all.length){$('headline').textContent='Ma bankroll';$('subline').textContent='Ajoute tes paris pour suivre ta bankroll.'}
   else{
     $('headline').textContent=profit>=0?(profit>0?'Tu es en positif de '+eur(profit):'Tu es à l\u2019équilibre'):'Tu es en négatif de '+eur(-profit);
     $('subline').textContent=done.length+' paris terminés, '+wins+' gagnants'+(staked?', ROI de '+roi.toFixed(1).replace('.',',')+' %':'')+'.';
@@ -276,7 +267,6 @@ $('addform').addEventListener('submit',async e=>{
   try{await saveBet(b);toast('Pari ajouté',null);['f-event','f-pick','f-odds','f-stake','f-cash'].forEach(i=>$(i).value='');$('f-status').value='open';$('cashwrap').hidden=true;updGain();$('f-event').focus()}
   catch(err){toast('Impossible d\u2019enregistrer : '+(err?.message||err?.code||'erreur'),null)}
 });
-$('bkform').addEventListener('submit',async e=>{e.preventDefault();const v=+$('bk0').value||0;try{await saveStart(v);toast('Bankroll de départ mise à jour',null)}catch(err){toast('Impossible d\u2019enregistrer',null)}});
 
 /* ---------- tableau ---------- */
 $('q').addEventListener('input',render);$('fs').addEventListener('change',render);
@@ -297,7 +287,7 @@ $('cleardemo').addEventListener('click',async()=>{for(const b of bets.filter(b=>
 function toast(msg,undo){$('toastmsg').textContent=msg;$('undo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500)}
 
 /* ---------- démarrage ---------- */
-const ld=local.load();bets=ld.bets||[];start=+ld.start||0;render();
+const ld=local.load();bets=ld.bets||[];render();
 (async()=>{
   const timer=setTimeout(()=>{$('sync').textContent='Tes données en ligne ne répondent pas encore. Les changements restent sur cet appareil en attendant.'},10000);
   try{db=await window.claude?.use?.('db')}catch{db=null}
@@ -307,7 +297,6 @@ const ld=local.load();bets=ld.bets||[];start=+ld.start||0;render();
     bets=s.docs.map(d=>({id:d.id,...d.data()}));render();
     if(!s.metadata.fromCache){clearTimeout(timer);$('sync').textContent='Enregistré en ligne, synchronisé sur tous tes appareils.'}
   },err=>{clearTimeout(timer);$('sync').textContent='Synchronisation interrompue ('+err.code+'). Recharge la page plus tard.'});
-  db.doc('settings/main').onSnapshot(s=>{start=s.exists?(+s.data().start||0):0;render()},()=>{});
 })();
 }
 </script>
