@@ -125,7 +125,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
       </div>
     </div>
     <div class="kpis">
-      <div class="kpi main"><span>Bankroll actuelle</span><div class="big" id="k-bank">–</div></div>
+      <div class="kpi main"><span>Bankroll actuelle</span><div class="big" id="k-bank">–</div><small id="k-bank2"></small></div>
       <div class="kpi"><span>Bénéfice net</span><div class="big" id="k-profit">–</div></div>
       <div class="kpi"><span>ROI</span><div class="big" id="k-roi">–</div></div>
       <div class="kpi"><span>Taux de réussite</span><div class="big" id="k-rate">–</div></div>
@@ -176,6 +176,18 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
     <h2>Récap par mois et par année</h2>
     <div class="scroll"><table class="recap"><thead><tr><th>Période</th><th>Paris</th><th>Misé</th><th>Bénéfice</th><th>ROI</th><th>Réussite</th><th>Objectif</th></tr></thead><tbody id="recap"></tbody></table></div>
     <p class="note">Clique sur un mois ou une année pour afficher seulement cette période.</p>
+  </section>
+
+  <section class="card sec" id="wdsec">
+    <h2>Retraits</h2>
+    <form id="wdform">
+      <label>Date<input id="w-date" type="date" required></label>
+      <label>Montant retiré (€)<input id="w-amt" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+      <label>Note<input id="w-note" placeholder="Retrait vers mon compte"></label>
+      <div class="full"><button class="go" type="submit">Retirer</button></div>
+    </form>
+    <div class="scroll"><table class="wdt"><thead><tr><th>Date</th><th>Montant</th><th>Note</th><th></th></tr></thead><tbody id="wdrows"></tbody></table></div>
+    <p class="note" id="wdtot"></p>
   </section>
 
   <section class="card sec" id="capsec" hidden>
@@ -231,17 +243,25 @@ const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.sl
 
 const START=145.57,GOAL=300;
 let defGoal=GOAL;const goalOf=m=>goals[m]||defGoal;
-let cashVal='',cashId=null,ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
+let chartN=0,moves=[],cashVal='',cashId=null,ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
 
 const pnl=b=>{const s=+b.stake||0,o=+b.odds||0;switch(b.status){case'won':return s*(o-1);case'lost':return -s;case'cash':return (+b.cashout||0)-s;default:return 0}};
 const settled=b=>b.status&&b.status!=='open';
 
 /* ---------- stockage : db partagé, sinon navigateur ---------- */
 const LS='paris-v1';
-const local={load(){try{return JSON.parse(localStorage.getItem(LS))||{bets:[],start:0}}catch{return{bets:[],start:0}}},save(){try{localStorage.setItem(LS,JSON.stringify({bets,start,goals}))}catch{}}};
+const local={load(){try{return JSON.parse(localStorage.getItem(LS))||{bets:[],start:0}}catch{return{bets:[],start:0}}},save(){try{localStorage.setItem(LS,JSON.stringify({bets,start,goals,moves}))}catch{}}};
 async function saveBet(b){
   if(db){const {id,...body}=b;await db.doc('bets/'+id).set(body)}
   else{const i=bets.findIndex(x=>x.id===b.id);i<0?bets.push(b):bets[i]=b;local.save();render()}
+}
+async function saveMove(m){
+  if(db){const {id,...body}=m;await db.doc('moves/'+id).set(body)}
+  else{moves.push(m);local.save();render()}
+}
+async function delMove(id){
+  if(db)await db.doc('moves/'+id).delete();
+  else{moves=moves.filter(m=>m.id!==id);local.save();render()}
 }
 async function saveGoal(m,v){
   if(db){if(v>0)await db.doc('goals/'+m).set({target:v});else await db.doc('goals/'+m).delete()}
@@ -268,7 +288,11 @@ function render(){
   const decided=done.filter(b=>b.status!=='void').length;
   const open=all.filter(b=>!settled(b));
   const openStake=open.reduce((s,b)=>s+(+b.stake||0),0);
-  const bank=start+upto;
+  const mk=m=>String(m.date||'').slice(0,per.length);
+  const mvBefore=per?moves.filter(m=>mk(m)<per).reduce((s,m)=>s+(+m.amount||0),0):0;
+  const mvUpto=per?moves.filter(m=>mk(m)<=per).reduce((s,m)=>s+(+m.amount||0),0):moves.reduce((s,m)=>s+(+m.amount||0),0);
+  const bank=start+upto-mvUpto;
+  $('k-bank2').textContent=mvUpto?'dont '+eur(mvUpto)+' retirés':'';
   const cls=n=>n>0?'pos':n<0?'neg':'';
 
   $('k-bank').textContent=eur(bank);
@@ -293,7 +317,9 @@ function render(){
   $('streak').textContent=done.length?('Série actuelle : '+run+' '+(last?'victoire':'défaite')+(run>1?'s':'')+' · meilleure série : '+best+' victoire'+(best>1?'s':'')+'.'):'';
 
   /* courbe */
-  const pts=[start+before];done.forEach(b=>pts.push(pts[pts.length-1]+pnl(b)));
+  const evs=[...done.map(b=>({d:b.date||'',v:pnl(b)})),...moves.filter(m=>!per||mk(m)===per).map(m=>({d:m.date||'',v:-(+m.amount||0)}))].sort((a,b)=>a.d.localeCompare(b.d));
+  const pts=[start+before-mvBefore];evs.forEach(e=>pts.push(pts[pts.length-1]+e.v));
+  chartN=done.length;renderMoves();
   drawChart(pts);
 
   /* barres */
@@ -370,6 +396,18 @@ $('perbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('recap').addEventListener('click',e=>{const tr=e.target.closest('tr[data-p]');if(!tr)return;per=per===tr.dataset.p?'':tr.dataset.p;render();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 $('goalform').addEventListener('submit',async e=>{e.preventDefault();const m=$('g-in').dataset.m||today().slice(0,7),v=+$('g-in').value||0;try{await saveGoal(m,v);$('g-in').blur();toast(v?'Objectif fixé à '+eur(v):'Objectif retiré',null)}catch{toast('Impossible d\u2019enregistrer',null)}});
 
+function renderMoves(){
+  const list=moves.filter(m=>!per||String(m.date||'').startsWith(per)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('wdrows').innerHTML=list.length?list.map(m=>`<tr data-id="${esc(m.id)}"><td>${esc(fdate(m.date))}</td><td class="n neg">${esc('−'+eur(+m.amount||0))}</td><td>${esc(m.note||'')}</td><td>${ro_?'':'<button class="del wdel" aria-label="Supprimer ce retrait" title="Supprimer">✕</button>'}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Aucun retrait'+(per?' sur cette période':'')+'.</td></tr>';
+  const tot=list.reduce((s,m)=>s+(+m.amount||0),0);
+  $('wdtot').textContent=tot?'Total retiré'+(per?' sur la période':'')+' : '+eur(tot)+'.':'';
+}
+$('w-date').value=today();
+$('wdform').addEventListener('submit',async e=>{e.preventDefault();const v=+$('w-amt').value;if(!(v>0))return;
+  const m={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('w-date').value||today(),amount:v,note:$('w-note').value.trim(),created:Date.now()};
+  try{await saveMove(m);toast('Retrait de '+eur(v)+' enregistré',null);$('w-amt').value='';$('w-note').value=''}catch{toast('Impossible d\u2019enregistrer',null)}});
+$('wdrows').addEventListener('click',async e=>{if(!e.target.classList.contains('wdel'))return;const id=e.target.closest('tr').dataset.id;try{await delMove(id);toast('Retrait supprimé',null)}catch{toast('Impossible de supprimer',null)}});
+
 function drawChart(pts){
   const svg=$('chart'),W=svg.clientWidth||600,H=svg.clientHeight||260,P={l:56,r:12,t:12,b:24};
   if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">La courbe apparaîtra après ton premier pari terminé</text>`;return}
@@ -384,7 +422,7 @@ function drawChart(pts){
     `<line x1="${P.l}" x2="${W-P.r}" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="currentColor" stroke-dasharray="4 4" opacity=".35"/>`+
     `<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="var(--pri)" stroke-width="2.5" stroke-linejoin="round"/>`+
     `<circle cx="${x(pts.length-1)}" cy="${y(end)}" r="5" fill="#f0a63a" stroke="var(--card)" stroke-width="2"/>`+
-    `<text x="${P.l}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">Début</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${pts.length-1} paris terminés</text>`;
+    `<text x="${P.l}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">Début</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${chartN} paris terminés</text>`;
 }
 const ro=new ResizeObserver(()=>render());ro.observe($('chart'));
 
@@ -481,18 +519,19 @@ addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f
 
 /* ---------- démarrage ---------- */
 if(location.hostname.endsWith('github.io')){$('t-h').href='../';$('t-p').href='./'}
-const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
+const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};moves=ld.moves||[];render();
 (async()=>{
   /* version site : les paris viennent de la base Supabase (lecture seule), sinon du fichier bets.json */
   const SB='https://qxycajpszesuuxurhpvg.supabase.co/rest/v1/',KEY='sb_publishable_tfebJ12YsN9j4iIos4fa9g_tCqJuq1r';
   const sbGet=t=>fetch(SB+t,{headers:{apikey:KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()});
-  const siteMode=()=>{ro_=true;$('addsec').hidden=true;$('goalform').hidden=true;$('capsec').hidden=true};
+  const siteMode=()=>{ro_=true;$('wdform').hidden=true;$('addsec').hidden=true;$('goalform').hidden=true;$('capsec').hidden=true};
   let sig='';
   async function loadSB(){
-    const [p,o,g]=await Promise.all([sbGet('paris?select=*&order=date,created'),sbGet('paris_objectifs?select=*'),sbGet('paris_reglages?select=*')]);
-    const k=JSON.stringify([p,o,g]);if(k===sig)return;sig=k;
+    const [p,o,g,w]=await Promise.all([sbGet('paris?select=*&order=date,created'),sbGet('paris_objectifs?select=*'),sbGet('paris_reglages?select=*'),sbGet('paris_retraits?select=*&order=date').catch(()=>[])]);
+    const k=JSON.stringify([p,o,g,w]);if(k===sig)return;sig=k;
     bets=p.map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
     goals={};o.forEach(r=>goals[r.mois]=+r.objectif);
+    moves=w.map(r=>({id:r.id,date:r.date,amount:+r.montant,note:r.note||''}));
     const b=g.find(r=>r.cle==='bankroll_depart');if(b)start=+b.valeur;const og=g.find(r=>r.cle==='objectif_mensuel');if(og)defGoal=+og.valeur;
     $('bk0').textContent='Bankroll de départ · '+eur(start);
     $('sync').textContent='Données de ta base, mises à jour automatiquement.';
@@ -501,11 +540,12 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
   if(!window.claude){
     try{await loadSB();siteMode();render();setInterval(()=>{if(document.visibilityState==='visible')loadSB().catch(()=>{})},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadSB().catch(()=>{})});return}catch{}
   }
-  try{const r=await fetch('bets.json',{cache:'no-store'});if(r.ok){const j=await r.json();ro_=true;bets=Array.isArray(j.bets)?j.bets:[];goals=j.goals&&typeof j.goals==='object'?j.goals:{};$('goalform').hidden=true;if(+j.bankroll)start=+j.bankroll;$('addsec').hidden=true;$('bk0').textContent='Bankroll de départ · '+eur(start);$('sync').textContent='Paris saisis par Claude à partir de tes captures d\u2019écran'+(j.updated?', mis à jour le '+fdate(j.updated):'')+'.';render();return}}catch{}
+  try{const r=await fetch('bets.json',{cache:'no-store'});if(r.ok){const j=await r.json();ro_=true;bets=Array.isArray(j.bets)?j.bets:[];goals=j.goals&&typeof j.goals==='object'?j.goals:{};moves=Array.isArray(j.moves)?j.moves:[];$('goalform').hidden=true;$('wdform').hidden=true;if(+j.bankroll)start=+j.bankroll;$('addsec').hidden=true;$('bk0').textContent='Bankroll de départ · '+eur(start);$('sync').textContent='Paris saisis par Claude à partir de tes captures d\u2019écran'+(j.updated?', mis à jour le '+fdate(j.updated):'')+'.';render();return}}catch{}
   const timer=setTimeout(()=>{$('sync').textContent='Tes données en ligne ne répondent pas encore. Les changements restent sur cet appareil en attendant.'},10000);
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){clearTimeout(timer);$('sync').textContent='Enregistrement sur cet appareil uniquement.';return}
   bets=[];render();
+  db.collection('moves').onSnapshot(s=>{moves=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('goals').onSnapshot(s=>{goals={};s.docs.forEach(d=>{const t=+d.data().target;if(t>0)goals[d.id]=t});render()},()=>{});
   db.collection('bets').onSnapshot(s=>{
     bets=s.docs.map(d=>({id:d.id,...d.data()}));render();
