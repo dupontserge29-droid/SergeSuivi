@@ -149,7 +149,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
       <p class="status" id="g-txt" style="margin:0">Fixe ton objectif de bénéfice pour ce mois.</p>
     </div>
     <form id="goalform">
-      <label>Objectif de bénéfice du mois (€)<input id="g-in" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30"></label>
+      <label>Objectif du mois (€, 300 par défaut)<input id="g-in" type="number" min="0" step="0.01" inputmode="decimal" placeholder="300"></label>
       <button class="go" type="submit">Fixer</button>
     </form>
   </section>
@@ -227,7 +227,8 @@ const LBL={open:'En cours',won:'Gagné',lost:'Perdu',void:'Remboursé',cash:'Cas
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
-const START=145.57;
+const START=145.57,GOAL=300;
+let defGoal=GOAL;const goalOf=m=>goals[m]||defGoal;
 let ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
 
 const pnl=b=>{const s=+b.stake||0,o=+b.odds||0;switch(b.status){case'won':return s*(o-1);case'lost':return -s;case'cash':return (+b.cashout||0)-s;default:return 0}};
@@ -337,7 +338,7 @@ function renderPeriods(every){
 }
 function renderGoal(everyDone){
   const cur=today().slice(0,7),m=per.length===7?per:cur;
-  const p=everyDone.filter(b=>String(b.date||'').startsWith(m)).reduce((s,b)=>s+pnl(b),0),t=goals[m]||0;
+  const p=everyDone.filter(b=>String(b.date||'').startsWith(m)).reduce((s,b)=>s+pnl(b),0),t=goalOf(m);
   $('g-title').textContent='Objectif de '+monthName(m).toLowerCase();
   const gv=$('g-val');
   if(!t){gv.textContent=sgn(p);gv.className='big '+(p>0?'pos':p<0?'neg':'');$('g-bar').style.width='0';$('g-prog').classList.remove('done');$('g-txt').textContent=ro_?'Pas d\u2019objectif fixé pour ce mois.':'Pas encore d\u2019objectif pour ce mois. Fixe-le à droite.'}
@@ -349,12 +350,13 @@ function renderGoal(everyDone){
     $('g-txt').textContent=txt;
   }
   const gi=$('g-in');if(gi!==document.activeElement){gi.value=t||'';gi.dataset.m=m}
+  $('g-in').placeholder=String(defGoal);
 }
 function renderRecap(every){
   const ms=[...new Set(every.map(b=>String(b.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort().reverse();
   if(!ms.length){$('recap').innerHTML='<tr><td colspan="7" class="empty">Le récap apparaîtra avec tes premiers paris.</td></tr>';return}
   const pct=v=>v==null?'–':(v>0?'+':'')+v.toFixed(1).replace('.',',')+' %';
-  const row=(k,label,list,cls_)=>{const s=stats(list),g=k.length===7?goals[k]:Object.entries(goals).filter(([m])=>m.startsWith(k)).reduce((a,[,v])=>a+v,0);
+  const row=(k,label,list,cls_)=>{const s=stats(list),g=k.length===7?goalOf(k):ms.filter(m=>m.startsWith(k)).reduce((a,m)=>a+goalOf(m),0);
     return `<tr class="${cls_}${per===k?' sel':''}" data-p="${esc(k)}"><td>${esc(label)}</td><td class="n">${s.n}</td><td class="n">${esc(eur(s.st))}</td><td class="n ${s.p>0?'pos':s.p<0?'neg':''}">${esc(sgn(s.p))}</td><td class="n">${esc(pct(s.roi))}</td><td class="n">${s.rate==null?'–':Math.round(s.rate)+' %'}</td><td class="n">${g?esc(eur(g))+(s.p>=g?' ✓':''):'–'}</td></tr>`};
   const years=[...new Set(ms.map(m=>m.slice(0,4)))];
   $('recap').innerHTML=years.map(y=>row(y,'Année '+y,every.filter(b=>String(b.date||'').startsWith(y)),'yr')+ms.filter(m=>m.startsWith(y)).map(m=>row(m,monthName(m),every.filter(b=>String(b.date||'').startsWith(m)),'')).join('')).join('');
@@ -476,7 +478,7 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
     const k=JSON.stringify([p,o,g]);if(k===sig)return;sig=k;
     bets=p.map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
     goals={};o.forEach(r=>goals[r.mois]=+r.objectif);
-    const b=g.find(r=>r.cle==='bankroll_depart');if(b)start=+b.valeur;
+    const b=g.find(r=>r.cle==='bankroll_depart');if(b)start=+b.valeur;const og=g.find(r=>r.cle==='objectif_mensuel');if(og)defGoal=+og.valeur;
     $('bk0').textContent='Bankroll de départ · '+eur(start);
     $('sync').textContent='Données de ta base, mises à jour automatiquement.';
     render();
