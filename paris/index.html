@@ -81,8 +81,20 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 .drop:hover,.drop.over{border-color:var(--pri);background:#1f2330}
 .drop small{font-weight:400;color:var(--mute)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
-.per{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
-.per label{flex:0 1 260px}
+.perbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0;margin-bottom:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.segrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seglbl{font-size:12.5px;color:var(--mute);margin-right:4px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{min-height:40px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;padding:6px 14px;font-size:13.5px;font-weight:500;color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.months button{min-width:54px;padding:6px 8px;position:relative}
+.seg.months button.empty{color:var(--mute);opacity:.55}
+.seg.months button.has::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--pri)}
+.seg.months button[aria-pressed=true]::after{background:var(--bg)}
+.stp{min-height:40px;min-width:40px;padding:0;font-size:20px;line-height:1}
+.perlbl{margin-left:auto;font-family:var(--serif);font-weight:400;font-size:20px}
+@media(max-width:600px){.perlbl{margin-left:0;width:100%}.seg.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1}.seg.months button{min-width:0;border-bottom:1px solid var(--line)}}
 .goal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:20px}
 @media(max-width:700px){.goal{grid-template-columns:minmax(0,1fr)}}
 .goal .big{font-size:28px;font-variant-numeric:tabular-nums}
@@ -124,9 +136,9 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 <main class="wrap">
   <div class="demo" id="demo"><span>Ce sont des paris d'exemple pour te montrer le dashboard.</span><button id="cleardemo">Effacer les exemples</button></div>
 
-  <div class="per">
-    <label>Période affichée<select id="per"><option value="">Depuis le début</option></select></label>
-    <span class="status" id="perinfo"></span>
+  <div class="perbar" id="perbar" role="group" aria-label="Période affichée">
+    <div class="segrow"><span class="seglbl">Période</span><div class="seg" id="segY"></div><b class="perlbl" id="perlbl"></b></div>
+    <div class="segrow"><button class="stp" data-step="-1" aria-label="Mois précédent">‹</button><div class="seg months" id="segM"></div><button class="stp" data-step="1" aria-label="Mois suivant">›</button></div>
   </div>
 
   <section class="card goal" id="goalcard">
@@ -315,13 +327,13 @@ const perLabel=p=>p.length===4?'En '+p:(()=>{const [y,m]=p.split('-');const t=ne
 const monthName=m=>{const [y,mm]=m.split('-');return new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())};
 function stats(list){const d=list.filter(settled),p=d.reduce((s,b)=>s+pnl(b),0),st=d.filter(b=>b.status!=='void').reduce((s,b)=>s+(+b.stake||0),0),dec=d.filter(b=>b.status!=='void'),w=dec.filter(b=>pnl(b)>0).length;return{n:list.length,p,st,roi:st?p/st*100:null,rate:dec.length?w/dec.length*100:null}}
 function renderPeriods(every){
-  const cur=today().slice(0,7),ms=new Set(every.map(b=>String(b.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));ms.add(cur);
-  const months=[...ms].sort().reverse(),years=[...new Set(months.map(m=>m.slice(0,4)))];
-  const opts=[['','Depuis le début'],...years.flatMap(y=>[[y,'Année '+y],...months.filter(m=>m.startsWith(y)).map(m=>[m,'  '+monthName(m)])])];
-  const sel=$('per'),sig=opts.map(o=>o[0]).join();
-  if(sel.dataset.sig!==sig){sel.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');sel.dataset.sig=sig}
-  sel.value=per;
-  $('perinfo').textContent=per?'Bankroll, graphiques et historique filtrés sur cette période.':'';
+  const cur=today().slice(0,7),ms=new Set(every.map(b=>String(b.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
+  const years=[...new Set([...ms].map(m=>m.slice(0,4)).concat(cur.slice(0,4)))].sort();
+  const y=per?per.slice(0,4):cur.slice(0,4);
+  $('segY').innerHTML=[['','Tout'],...years.map(v=>[v,v])].map(([v,l])=>`<button data-p="${esc(v)}" aria-pressed="${per===v}">${esc(l)}</button>`).join('');
+  const short=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  $('segM').innerHTML=short.map((l,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return `<button data-p="${m}" aria-pressed="${per===m}" class="${ms.has(m)?'has':'empty'}" title="${esc(monthName(m))}">${l}</button>`}).join('');
+  $('perlbl').textContent=!per?'Depuis le début':per.length===4?'Année '+per:monthName(per);
 }
 function renderGoal(everyDone){
   const cur=today().slice(0,7),m=per.length===7?per:cur;
@@ -347,7 +359,9 @@ function renderRecap(every){
   const years=[...new Set(ms.map(m=>m.slice(0,4)))];
   $('recap').innerHTML=years.map(y=>row(y,'Année '+y,every.filter(b=>String(b.date||'').startsWith(y)),'yr')+ms.filter(m=>m.startsWith(y)).map(m=>row(m,monthName(m),every.filter(b=>String(b.date||'').startsWith(m)),'')).join('')).join('');
 }
-$('per').addEventListener('change',e=>{per=e.target.value;render()});
+$('perbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.step){const base=per.length===7?per:(per.length===4?per+'-'+(per===today().slice(0,4)?today().slice(5,7):'01'):today().slice(0,7));const [y,m]=base.split('-').map(Number);const d=new Date(y,m-1+(per.length===7?+b.dataset.step:0),1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();return}
+  per=b.dataset.p===per&&per.length===7?per.slice(0,4):b.dataset.p;render()});
 $('recap').addEventListener('click',e=>{const tr=e.target.closest('tr[data-p]');if(!tr)return;per=per===tr.dataset.p?'':tr.dataset.p;render();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 $('goalform').addEventListener('submit',async e=>{e.preventDefault();const m=$('g-in').dataset.m||today().slice(0,7),v=+$('g-in').value||0;try{await saveGoal(m,v);$('g-in').blur();toast(v?'Objectif fixé à '+eur(v):'Objectif retiré',null)}catch{toast('Impossible d\u2019enregistrer',null)}});
 
