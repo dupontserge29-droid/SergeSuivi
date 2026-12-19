@@ -130,6 +130,25 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 [hidden]{display:none!important}
 .capt{margin-top:12px}.capt td{font-size:14px}
 @media(max-width:600px){table{font-size:13px}th{background:none}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:6em minmax(0,1fr) 5.5em}}
+@media(max-width:600px){
+ .perbar{position:static}
+ .stp{display:none}
+ .seg.months{width:100%}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}
+ .kpi .big{font-size:24px}
+ .hero h1{font-size:34px}
+ .hv{font-size:46px}
+ .card{padding:14px}
+ .recap th:nth-child(3),.recap td:nth-child(3),.recap th:nth-child(5),.recap td:nth-child(5),.recap th:nth-child(6),.recap td:nth-child(6){display:none}
+ .recap td,.recap th{padding:10px 6px}
+ #addform,#wdform{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #addform label:has(#f-event),#addform label:has(#f-pick),#wdform label:has(#w-note){grid-column:1/-1}
+ .stack td.n{text-align:start}
+ .goal form{grid-template-columns:minmax(0,1fr) auto}
+ .tools input,.tools select{flex:1 1 100%}
+ #toast{left:12px;right:12px;transform:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -198,7 +217,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 
   <section class="card sec">
     <h2>Récap par mois et par année</h2>
-    <div class="scroll"><table class="recap"><thead><tr><th>Période</th><th>Paris</th><th>Misé</th><th>Bénéfice</th><th>ROI</th><th>Réussite</th><th>Objectif</th></tr></thead><tbody id="recap"></tbody></table></div>
+    <div><table class="recap"><thead><tr><th>Période</th><th>Paris</th><th>Misé</th><th>Bénéfice</th><th>ROI</th><th>Réussite</th><th>Objectif</th></tr></thead><tbody id="recap"></tbody></table></div>
     <p class="note">Clique sur un mois ou une année pour afficher seulement cette période.</p>
   </section>
 
