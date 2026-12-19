@@ -451,7 +451,24 @@ addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f
 /* ---------- démarrage ---------- */
 const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};render();
 (async()=>{
-  /* version site : les paris viennent du fichier bets.json, saisis par Claude */
+  /* version site : les paris viennent de la base Supabase (lecture seule), sinon du fichier bets.json */
+  const SB='https://qxycajpszesuuxurhpvg.supabase.co/rest/v1/',KEY='sb_publishable_tfebJ12YsN9j4iIos4fa9g_tCqJuq1r';
+  const sbGet=t=>fetch(SB+t,{headers:{apikey:KEY,Authorization:'Bearer '+KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+  const siteMode=()=>{ro_=true;$('addsec').hidden=true;$('goalform').hidden=true;$('capsec').hidden=true};
+  let sig='';
+  async function loadSB(){
+    const [p,o,g]=await Promise.all([sbGet('paris?select=*&order=date,created'),sbGet('paris_objectifs?select=*'),sbGet('paris_reglages?select=*')]);
+    const k=JSON.stringify([p,o,g]);if(k===sig)return;sig=k;
+    bets=p.map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
+    goals={};o.forEach(r=>goals[r.mois]=+r.objectif);
+    const b=g.find(r=>r.cle==='bankroll_depart');if(b)start=+b.valeur;
+    $('bk0').textContent='Bankroll de départ · '+eur(start);
+    $('sync').textContent='Données de ta base, mises à jour automatiquement.';
+    render();
+  }
+  if(!window.claude){
+    try{await loadSB();siteMode();render();setInterval(()=>{if(document.visibilityState==='visible')loadSB().catch(()=>{})},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadSB().catch(()=>{})});return}catch{}
+  }
   try{const r=await fetch('bets.json',{cache:'no-store'});if(r.ok){const j=await r.json();ro_=true;bets=Array.isArray(j.bets)?j.bets:[];goals=j.goals&&typeof j.goals==='object'?j.goals:{};$('goalform').hidden=true;if(+j.bankroll)start=+j.bankroll;$('addsec').hidden=true;$('bk0').textContent='Bankroll de départ · '+eur(start);$('sync').textContent='Paris saisis par Claude à partir de tes captures d\u2019écran'+(j.updated?', mis à jour le '+fdate(j.updated):'')+'.';render();return}}catch{}
   const timer=setTimeout(()=>{$('sync').textContent='Tes données en ligne ne répondent pas encore. Les changements restent sur cet appareil en attendant.'},10000);
   try{db=await window.claude?.use?.('db')}catch{db=null}
