@@ -179,7 +179,7 @@ td.empty{text-align:start}
       <div class="hero-num">
         <p class="hl">Bankroll actuelle</p>
         <p class="hv" id="h-bank">–</p>
-        <p class="hl" id="h-sub">Bankroll de départ · 0,00 €</p>
+        <p class="hl" id="h-sub">Bankroll de départ · 0,00 CHF</p>
       </div>
     </div>
     <div class="kpis">
@@ -206,13 +206,13 @@ td.empty{text-align:start}
 
   <div class="grid sec">
     <section class="card"><h2>Évolution du bénéfice</h2><div id="chart"></div></section>
-    <section class="card"><h2>Tendance sur 3 mois</h2><table class="tight"><thead><tr><th>Mois</th><th class="n">Heures</th><th class="n">€/h</th><th class="n hide-m">ROI</th><th class="n">Bénéfice</th></tr></thead><tbody id="trend"></tbody></table></section>
+    <section class="card"><h2>Tendance sur 3 mois</h2><table class="tight"><thead><tr><th>Mois</th><th class="n">Heures</th><th class="n">CHF/h</th><th class="n hide-m">ROI</th><th class="n">Bénéfice</th></tr></thead><tbody id="trend"></tbody></table></section>
   </div>
 
   <section class="card sec">
     <h2>Analyse</h2>
     <div class="chips" id="dims"></div>
-    <table><thead><tr><th id="dimh">Jeu</th><th class="n">Sessions</th><th class="n hide-m">Heures</th><th class="n">€/h</th><th class="n hide-m">ROI</th><th class="n">Bénéfice</th></tr></thead><tbody id="dimrows"></tbody></table>
+    <table><thead><tr><th id="dimh">Jeu</th><th class="n">Sessions</th><th class="n hide-m">Heures</th><th class="n">CHF/h</th><th class="n hide-m">ROI</th><th class="n">Bénéfice</th></tr></thead><tbody id="dimrows"></tbody></table>
   </section>
 
   <div class="grid sec">
@@ -246,7 +246,7 @@ const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','o
 const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const TYPES={cash:'Cash game',tournoi:'Tournoi',sng:'Sit & Go',spin:'Spin'};
-const eur=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const eur=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' CHF';
 const sg=n=>(n>0?'+':'')+eur(n);
 const pct=n=>n==null||!isFinite(n)?'–':(n>0?'+':'')+n.toFixed(1).replace('.',',')+' %';
 const hh=m=>(m/60).toLocaleString('fr-FR',{maximumFractionDigits:1})+' h';
@@ -274,13 +274,13 @@ function seg(){
 document.querySelectorAll('.stp').forEach(b=>b.onclick=()=>{const c=curM();let y=+c.slice(0,4),m=+c.slice(5)-1;if(per.length===7){y=+per.slice(0,4);m=+per.slice(5)-1+ +b.dataset.step}else if(per.length===4){y=+per;m=b.dataset.step>0?0:11}const d=new Date(y,m,1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()});
 function chart(L){
   if(!L.length){$('chart').innerHTML='<p class="empty">La courbe apparaîtra après ta première session.</p>';return}
-  const W=640,H=220,P=40;let c=0;const pts=[0,...L.map(s=>c+=pr(s))];
+  const W=640,H=220,P=64;let c=0;const pts=[0,...L.map(s=>c+=pr(s))];
   const mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=mx-mn||1;
   const x=i=>P+(W-P-10)*i/(pts.length-1||1),y=v=>10+(H-40)*(1-(v-mn)/rg);
   const d=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
-  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bénéfice cumulé"><line x1="${P}" x2="${W-10}" y1="${y(0)}" y2="${y(0)}" stroke="#2e2e35"/><text x="0" y="${y(mx)+4}">${Math.round(mx)} €</text><text x="0" y="${y(mn)+4}">${Math.round(mn)} €</text><path d="${d}" fill="none" stroke="#5b8ff0" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((v,i)=>i?`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${pr(L[i-1])>=0?'#3fc48a':'#ff6b7f'}"><title>${fd(L[i-1].date)} · ${sg(pr(L[i-1]))}</title></circle>`:'').join('')}<text x="${P}" y="${H-6}">Début</text><text x="${W-10}" y="${H-6}" text-anchor="end">${L.length} session${L.length>1?'s':''}</text></svg>`;
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bénéfice cumulé"><line x1="${P}" x2="${W-10}" y1="${y(0)}" y2="${y(0)}" stroke="#2e2e35"/><text x="0" y="${y(mx)+4}">${Math.round(mx)} CHF</text><text x="0" y="${y(mn)+4}">${Math.round(mn)} CHF</text><path d="${d}" fill="none" stroke="#5b8ff0" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((v,i)=>i?`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${pr(L[i-1])>=0?'#3fc48a':'#ff6b7f'}"><title>${fd(L[i-1].date)} · ${sg(pr(L[i-1]))}</title></circle>`:'').join('')}<text x="${P}" y="${H-6}">Début</text><text x="${W-10}" y="${H-6}" text-anchor="end">${L.length} session${L.length>1?'s':''}</text></svg>`;
 }
-const row=(lab,g)=>`<td class="n">${g.n}</td><td class="n hide-m">${g.m?hh(g.m):'–'}</td><td class="n ${cls(g.eh)}">${g.eh==null?'–':sg(g.eh).replace('€','€/h')}</td><td class="n hide-m">${pct(g.roi)}</td><td class="n ${cls(g.p)}"><b>${sg(g.p)}</b></td>`;
+const row=(lab,g)=>`<td class="n">${g.n}</td><td class="n hide-m">${g.m?hh(g.m):'–'}</td><td class="n ${cls(g.eh)}">${g.eh==null?'–':sg(g.eh).replace('CHF','CHF/h')}</td><td class="n hide-m">${pct(g.roi)}</td><td class="n ${cls(g.p)}"><b>${sg(g.p)}</b></td>`;
 function render(){
   seg();
   const L=S.filter(inPer),g=agg(L),all=agg(S);
@@ -291,7 +291,7 @@ function render(){
   $('lede').textContent=S.length?`${g.n} session${g.n>1?'s':''} sur la période, ${eur(g.i)} investis, ${sg(g.p)} de bénéfice.`:'Aucune session pour l’instant. Envoie-moi tes résultats de poker (capture ou message) et je les ajoute ici.';
   $('k-p').textContent=L.length?sg(g.p):'–';$('k-p').className='big '+cls(g.p);
   const fr=L.reduce((a,s)=>a+s.frais,0);$('k-p2').textContent=fr?'dont '+eur(fr)+' de frais':'';
-  $('k-h').textContent=g.eh==null?'–':sg(g.eh).replace('€','€/h');$('k-h').className='big '+cls(g.eh);$('k-h2').textContent=g.m?hh(g.m)+' jouées':'';
+  $('k-h').textContent=g.eh==null?'–':sg(g.eh).replace('CHF','CHF/h');$('k-h').className='big '+cls(g.eh);$('k-h2').textContent=g.m?hh(g.m)+' jouées':'';
   $('k-roi').textContent=pct(g.roi);$('k-roi').className='big '+cls(g.roi);
   $('k-n').textContent=g.n;$('k-n2').textContent=g.n?L.filter(s=>!tour(s)).length+' cash · '+L.filter(tour).length+' tournois':'';
   const w=L.filter(s=>pr(s)>0).length;$('k-wr').textContent=g.n?Math.round(w/g.n*100)+' %':'–';$('k-wr2').textContent=g.n?w+' sur '+g.n:'';
@@ -303,7 +303,7 @@ function render(){
   chart(L);
   // tendance 3 mois
   const c0=curM(),now=new Date(+c0.slice(0,4),+c0.slice(5)-1,1),tm=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
-  $('trend').innerHTML=tm.map(k=>{const a=agg(S.filter(s=>s.date.startsWith(k)));return`<tr><td>${MOL[+k.slice(5)-1][0].toUpperCase()+MOL[+k.slice(5)-1].slice(1)}</td><td class="n">${a.m?hh(a.m):'–'}</td><td class="n ${cls(a.eh)}">${a.eh==null?'–':sg(a.eh).replace('€','€/h')}</td><td class="n hide-m">${pct(a.roi)}</td><td class="n ${cls(a.p)}">${a.n?sg(a.p):'–'}</td></tr>`}).join('');
+  $('trend').innerHTML=tm.map(k=>{const a=agg(S.filter(s=>s.date.startsWith(k)));return`<tr><td>${MOL[+k.slice(5)-1][0].toUpperCase()+MOL[+k.slice(5)-1].slice(1)}</td><td class="n">${a.m?hh(a.m):'–'}</td><td class="n ${cls(a.eh)}">${a.eh==null?'–':sg(a.eh).replace('CHF','CHF/h')}</td><td class="n hide-m">${pct(a.roi)}</td><td class="n ${cls(a.p)}">${a.n?sg(a.p):'–'}</td></tr>`}).join('');
   // analyse
   $('dims').innerHTML=Object.entries(DIMS).map(([k,[l]])=>`<button type="button" data-d="${k}" aria-pressed="${dim===k}">${l}</button>`).join('');
   document.querySelectorAll('#dims button').forEach(b=>b.onclick=()=>{dim=b.dataset.d;render()});
