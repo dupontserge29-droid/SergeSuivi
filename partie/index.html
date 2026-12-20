@@ -275,7 +275,7 @@ function render(){
   const bi=c.js.reduce((a,j)=>a+n(j.buyin),0),rb=c.js.reduce((a,j)=>a+n(j.recaves),0);
   $('h-rev').textContent=chf(c.jeu);$('h-sub').textContent='Buy-ins '+chf(bi)+' · recaves '+chf(rb);
   set('k-j',String(c.js.length));$('k-j2').textContent=c.manque?c.manque+' encore à table':'tous sortis';
-  if(c.manque){set('k-jeu','–');$('k-jeu2').textContent='calculé quand tous les cash-outs sont saisis'}else{set('k-jeu',sg(c.rev),cls(c.rev));$('k-jeu2').textContent='bonus et tips déduits'}
+  {const rt=c.jeu-c.co;set('k-jeu',sg(rt),cls(rt));$('k-jeu2').textContent='total en jeu − cash-outs'+(c.manque?' · pour l’instant':'')}
   set('k-co',chf(c.co));$('k-co2').textContent=c.js.length-c.manque+' sur '+c.js.length+' saisis';
   set('k-bo',chf(c.bo));$('k-bo2').textContent=c.bs.length?c.bs.length+' bonus':'aucun';
   set('k-ctl',c.ctl||'–',c.ctl==='OK'?'ok':c.ctl?'warn':'');$('k-ctl2').textContent=c.ctl==='OK'?'les comptes tombent juste':c.ctl==='Écart négatif'?'plus de cash-outs que de jetons vendus':c.ctl?'il manque des cash-outs':'';
