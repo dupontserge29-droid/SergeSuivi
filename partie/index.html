@@ -203,14 +203,11 @@ td.empty{text-align:start}
     <div style="overflow-x:auto"><table class="tight"><thead><tr><th>Joueur</th><th class="n hide-m">Buy-in</th><th class="n hide-m">Recaves</th><th class="n">Investi</th><th class="n">Cash-out</th><th class="n">Résultat</th></tr></thead><tbody id="pl"></tbody></table></div>
     <p class="note">Résultat net = cash-out − total investi + bonus reçus.</p>
   </section>
-  <div class="grid sec">
-    <section class="card"><h2>Bonus payés par la room</h2><table><thead><tr><th>Joueur</th><th>Motif</th><th class="n">Montant</th></tr></thead><tbody id="bo"></tbody></table></section>
-    <section class="card"><h2>Croupier</h2><div id="cr"></div></section>
-  </div>
+  <section class="card sec"><h2>Bonus payés par la room</h2><table><thead><tr><th>Joueur</th><th>Motif</th><th class="n">Montant</th></tr></thead><tbody id="bo"></tbody></table></section>
   <section class="card sec">
     <h2>Dernières parties</h2>
-    <table><thead><tr><th>N°</th><th>Date</th><th class="hide-m">Lieu</th><th class="n">Joueurs</th><th class="n hide-m">En jeu</th><th class="n">Revenu room</th><th class="n hide-m">Net après croupier</th></tr></thead><tbody id="hist"></tbody></table>
-    <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons. Net après croupier = revenu room − tarif horaire × heures.</p>
+    <table><thead><tr><th>N°</th><th>Date</th><th class="hide-m">Lieu</th><th class="n">Joueurs</th><th class="n hide-m">En jeu</th><th class="n">Revenu room</th></tr></thead><tbody id="hist"></tbody></table>
+    <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons.</p>
   </section>
   </div>
   <div id="view-compta" hidden>
@@ -224,6 +221,11 @@ td.empty{text-align:start}
       <h2 id="c-title">Comptabilité de la room</h2>
       <div style="overflow-x:auto"><table class="tight"><thead><tr><th>Mois</th><th class="n">Revenus des tables</th><th class="n">Bonus payés</th><th class="n">Croupiers</th><th class="n">Autres charges</th><th class="n hide-m">Total charges</th><th class="n">Résultat net</th></tr></thead><tbody id="c-mois"></tbody></table></div>
       <p class="note">Revenus des tables = buy-ins + recaves − cash-outs − tips pris sur les jetons (avant bonus). Croupiers = tarif horaire × heures (les tips ne sont pas une charge de la room). Seules les parties terminées comptent.</p>
+    </section>
+    <section class="card sec">
+      <h2>Croupiers</h2>
+      <div style="overflow-x:auto"><table class="tight"><thead><tr><th>N°</th><th>Date</th><th>Croupier</th><th class="n hide-m">Tarif</th><th class="n">Heures</th><th class="n hide-m">Tips</th><th class="n">Total dû</th><th class="n hide-m">Coût room</th></tr></thead><tbody id="c-cr"></tbody></table></div>
+      <p class="note">Total dû au croupier = tarif horaire × heures + tips. Coût pour la room = tarif horaire × heures (les tips sont payés par les joueurs).</p>
     </section>
     <div class="grid sec">
       <section class="card"><h2>Charges de l’année</h2><div style="overflow-x:auto"><table class="tight"><thead><tr><th>Date</th><th>Catégorie</th><th class="hide-m">Libellé</th><th class="n">Montant</th></tr></thead><tbody id="c-list"></tbody></table></div></section>
@@ -265,7 +267,7 @@ function render(){
   if(!cur){
     $('lede').textContent='Aucune partie pour l’instant. Écris-moi quand tu lances une partie (lieu, blinds, joueurs et buy-ins), puis les recaves, cash-outs, bonus et le croupier : je remplis cette page.';
     ['k-j','k-jeu','k-co','k-bo','k-ctl'].forEach(i=>set(i,'–'));$('h-rev').textContent='–';['k-j2','k-jeu2','k-co2','k-bo2','k-ctl2'].forEach(i=>$(i).textContent='');$('h-sub').textContent='Buy-ins et recaves de la partie';
-    $('pl').innerHTML='<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';$('bo').innerHTML='<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';$('cr').innerHTML='<p class="empty">Pas de croupier saisi.</p>';$('hist').innerHTML='<tr><td colspan="7" class="empty">Aucune partie terminée.</td></tr>';return}
+    $('pl').innerHTML='<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';$('bo').innerHTML='<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';$('hist').innerHTML='<tr><td colspan="6" class="empty">Aucune partie terminée.</td></tr>';return}
   const c=calc(cur);
   $('eyebrow').innerHTML=(c.enCours?'<span class="live-dot"></span>Partie en cours':'Dernière partie · terminée')+' · Serge Dupont';
   $('lede').textContent='Partie n° '+cur.numero+' · '+fd(cur.date)+[cur.lieu,cur.blinds?'blinds '+cur.blinds:''].filter(Boolean).map(x=>' · '+x).join('')+(cur.debut?' · début '+hm(cur.debut):'')+(cur.fin?' · fin '+hm(cur.fin):'')+'.';
@@ -273,17 +275,15 @@ function render(){
   const bi=c.js.reduce((a,j)=>a+n(j.buyin),0),rb=c.js.reduce((a,j)=>a+n(j.recaves),0);
   $('h-rev').textContent=chf(c.jeu);$('h-sub').textContent='Buy-ins '+chf(bi)+' · recaves '+chf(rb);
   set('k-j',String(c.js.length));$('k-j2').textContent=c.manque?c.manque+' encore à table':'tous sortis';
-  set('k-jeu',sg(c.rev),cls(c.rev));$('k-jeu2').textContent=cur.croupier_tarif!=null?'net après croupier '+sg(c.net):(c.enCours?'pour l’instant':'bonus et tips déduits');
+  set('k-jeu',sg(c.rev),cls(c.rev));$('k-jeu2').textContent=c.enCours?'pour l’instant':'bonus et tips déduits';
   set('k-co',chf(c.co));$('k-co2').textContent=c.js.length-c.manque+' sur '+c.js.length+' saisis';
   set('k-bo',chf(c.bo));$('k-bo2').textContent=c.bs.length?c.bs.length+' bonus':'aucun';
   set('k-ctl',c.ctl||'–',c.ctl==='OK'?'ok':c.ctl?'warn':'');$('k-ctl2').textContent=c.ctl==='OK'?'les comptes tombent juste':c.ctl==='Écart négatif'?'plus de cash-outs que de jetons vendus':c.ctl?'il manque des cash-outs':'';
   const bon=j=>c.bs.filter(b=>b.joueur===j).reduce((a,b)=>a+n(b.montant),0);
   $('pl').innerHTML=c.js.length?c.js.map(j=>{const inv=n(j.buyin)+n(j.recaves),r=j.cashout==null?null:n(j.cashout)-inv+bon(j.joueur);return`<tr><td>${esc(j.joueur)}${j.note?' <span class="mute">· '+esc(j.note)+'</span>':''}</td><td class="n hide-m">${ct(n(j.buyin))}</td><td class="n hide-m">${n(j.recaves)?ct(n(j.recaves)):'–'}</td><td class="n">${ct(inv)}</td><td class="n">${j.cashout==null?'<span class="warn">à saisir</span>':ct(n(j.cashout))}</td><td class="n ${r==null?'':cls(r)}"><b>${r==null?'–':(narrow()?(r>0?"+":"")+ct(r):sg(r))}</b></td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td class="n hide-m">${ct(c.js.reduce((a,j)=>a+n(j.buyin),0))}</td><td class="n hide-m">${ct(c.js.reduce((a,j)=>a+n(j.recaves),0))}</td><td class="n">${ct(c.jeu)}</td><td class="n">${ct(c.co)}</td><td></td></tr>`:'<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';
   $('bo').innerHTML=c.bs.length?c.bs.map(b=>`<tr><td>${esc(b.joueur)}</td><td>${esc(b.motif||'')}</td><td class="n">${chf(n(b.montant))}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';
-  const rows=[['Nom',cur.croupier_nom],['Tarif horaire',cur.croupier_tarif!=null?chf(+cur.croupier_tarif)+' / h':null],['Heures',c.h!=null?c.h.toFixed(2).replace('.',',')+' h'+(cur.croupier_heures==null&&c.enCours?' (en cours)':''):null],['Tips',chf(c.tips)],['Tips pris sur les jetons',cur.tips_sur_jetons?'Oui (déduits du revenu de la room)':'Non'],['Total dû au croupier',cur.croupier_tarif!=null||c.tips?'<b>'+chf(c.du)+'</b>':null]].filter(r=>r[1]);
-  $('cr').innerHTML=cur.croupier_nom||cur.croupier_tarif!=null||c.tips?rows.map(([a,b])=>`<div class="stat"><span class="mute">${a}</span><span>${a==='Total dû au croupier'?b:esc(b)}</span></div>`).join(''):'<p class="empty">Pas de croupier saisi.</p>';
   const done=PA.filter(p=>p.statut==='terminee');
-  $('hist').innerHTML=done.length?done.slice(0,30).map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td><td class="n hide-m ${cls(k.net)}">${sg(k.net)}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">Aucune partie terminée.</td></tr>';
+  $('hist').innerHTML=done.length?done.slice(0,30).map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Aucune partie terminée.</td></tr>';
 }
 function compta(){
   const done=PA.filter(p=>p.statut==='terminee').map(p=>({p,k:calc(p)}));
@@ -303,6 +303,8 @@ function compta(){
   $('c-list').innerHTML=Cy.length?[...Cy].reverse().map(c=>`<tr><td>${fd(c.date)}</td><td>${esc(c.categorie)}</td><td class="hide-m">${esc(c.libelle||'')}</td><td class="n">${chf(n(c.montant))}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Aucune charge en '+annee+'.</td></tr>';
   const byCat=CATS.map(c=>[c,Cy.filter(x=>x.categorie===c).reduce((a,x)=>a+n(x.montant),0)]);const autres=Cy.filter(x=>!CATS.includes(x.categorie)).reduce((a,x)=>a+n(x.montant),0);
   $('c-cat').innerHTML=[...byCat,['Autres catégories (texte libre)',autres]].map(([a,b])=>`<div class="stat"><span class="mute">${esc(a)}</span><span>${chf(b)}</span></div>`).join('');
+  const crs=PA.filter(p=>p.date.startsWith(annee)&&(p.croupier_nom||p.croupier_tarif!=null||n(p.tips)));
+  $('c-cr').innerHTML=crs.length?crs.map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}${p.statut==='en_cours'?' <span class="warn">en cours</span>':''}</td><td>${esc(p.croupier_nom||'–')}</td><td class="n hide-m">${p.croupier_tarif!=null?chf(+p.croupier_tarif)+'/h':'–'}</td><td class="n">${k.h!=null?k.h.toFixed(2).replace('.',',')+' h':'–'}</td><td class="n hide-m">${chf(k.tips)}${p.tips_sur_jetons?'':' <span class="mute">(hors jetons)</span>'}</td><td class="n"><b>${chf(k.du)}</b></td><td class="n hide-m">${chf(k.cout)}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Aucun croupier en '+annee+'.</td></tr>';
   const A=row('',done,CH);
   $('c-all').innerHTML=[['Revenus des tables',chf(A.rev)],['Total charges',chf(A.tot)],['Résultat net','<b class="'+cls(A.net)+'">'+sg(A.net)+'</b>']].map(([a,b])=>`<div class="stat"><span class="mute">${a}</span><span>${b}</span></div>`).join('');
 }
