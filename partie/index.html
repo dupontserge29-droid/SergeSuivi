@@ -180,7 +180,7 @@ td.empty{text-align:start}
         <p class="lede" id="lede">Chargement…</p>
       </div>
       <div class="hero-num">
-        <p class="hl" id="h-lbl">Cash sur la table</p>
+        <p class="hl" id="h-lbl">Total en jeu</p>
         <p class="hv" id="h-rev">–</p>
         <p class="hl" id="h-sub">–</p>
       </div>
@@ -269,7 +269,7 @@ function render(){
   const c=calc(cur);
   $('eyebrow').innerHTML=(c.enCours?'<span class="live-dot"></span>Partie en cours':'Dernière partie · terminée')+' · Serge Dupont';
   $('lede').textContent='Partie n° '+cur.numero+' · '+fd(cur.date)+[cur.lieu,cur.blinds?'blinds '+cur.blinds:''].filter(Boolean).map(x=>' · '+x).join('')+(cur.debut?' · début '+hm(cur.debut):'')+(cur.fin?' · fin '+hm(cur.fin):'')+'.';
-  $('h-lbl').textContent='Cash sur la table';
+  $('h-lbl').textContent='Total en jeu';
   const bi=c.js.reduce((a,j)=>a+n(j.buyin),0),rb=c.js.reduce((a,j)=>a+n(j.recaves),0);
   $('h-rev').textContent=chf(c.jeu);$('h-sub').textContent='Buy-ins '+chf(bi)+' · recaves '+chf(rb);
   set('k-j',String(c.js.length));$('k-j2').textContent=c.manque?c.manque+' encore à table':'tous sortis';
