@@ -196,6 +196,8 @@ td.empty{text-align:start}
 </header>
 
 <main class="wrap">
+  <div class="segrow" style="margin-top:20px"><div class="seg" role="tablist" aria-label="Vue"><button type="button" id="v-partie" aria-pressed="true">Partie en cours</button><button type="button" id="v-compta" aria-pressed="false">Comptabilité</button></div></div>
+  <div id="view-partie">
   <section class="card sec">
     <h2>Joueurs <small class="mute" style="font-weight:400;font-size:13px">(montants en CHF)</small></h2>
     <div style="overflow-x:auto"><table class="tight"><thead><tr><th>Joueur</th><th class="n hide-m">Buy-in</th><th class="n hide-m">Recaves</th><th class="n">Investi</th><th class="n">Cash-out</th><th class="n">Résultat</th></tr></thead><tbody id="pl"></tbody></table></div>
@@ -210,6 +212,26 @@ td.empty{text-align:start}
     <table><thead><tr><th>N°</th><th>Date</th><th class="hide-m">Lieu</th><th class="n">Joueurs</th><th class="n hide-m">En jeu</th><th class="n">Revenu room</th><th class="n hide-m">Net après croupier</th></tr></thead><tbody id="hist"></tbody></table>
     <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons. Net après croupier = revenu room − tarif horaire × heures.</p>
   </section>
+  </div>
+  <div id="view-compta" hidden>
+    <div class="segrow sec"><span class="seglbl">Année</span><div class="seg" id="segA"></div></div>
+    <div class="kpis2 sec">
+      <div class="card"><span class="mute">Revenus des tables</span><div class="big" id="c-rev" style="font-size:26px;margin-top:4px">–</div><small class="mute" id="c-rev2"></small></div>
+      <div class="card"><span class="mute">Total des charges</span><div class="big" id="c-ch" style="font-size:26px;margin-top:4px">–</div><small class="mute" id="c-ch2"></small></div>
+      <div class="card"><span class="mute">Résultat net</span><div class="big" id="c-net" style="font-size:26px;margin-top:4px">–</div><small class="mute" id="c-net2"></small></div>
+    </div>
+    <section class="card sec">
+      <h2 id="c-title">Comptabilité de la room</h2>
+      <div style="overflow-x:auto"><table class="tight"><thead><tr><th>Mois</th><th class="n">Revenus des tables</th><th class="n">Bonus payés</th><th class="n">Croupiers</th><th class="n">Autres charges</th><th class="n hide-m">Total charges</th><th class="n">Résultat net</th></tr></thead><tbody id="c-mois"></tbody></table></div>
+      <p class="note">Revenus des tables = buy-ins + recaves − cash-outs − tips pris sur les jetons (avant bonus). Croupiers = tarif horaire × heures (les tips ne sont pas une charge de la room). Seules les parties terminées comptent.</p>
+    </section>
+    <div class="grid sec">
+      <section class="card"><h2>Charges de l’année</h2><div style="overflow-x:auto"><table class="tight"><thead><tr><th>Date</th><th>Catégorie</th><th class="hide-m">Libellé</th><th class="n">Montant</th></tr></thead><tbody id="c-list"></tbody></table></div></section>
+      <section class="card"><h2>Autres charges par catégorie</h2><div id="c-cat"></div>
+        <h2 style="margin-top:22px">Depuis le début</h2><div id="c-all"></div></section>
+    </div>
+    <p class="note">Pour ajouter une charge (location de salle, matériel, nourriture, publicité, frais bancaires…), écris-moi la date, la catégorie, le libellé et le montant.</p>
+  </div>
   <p class="foot" id="sync">Connexion à tes données…</p>
 </main>
 <script>
@@ -225,7 +247,9 @@ const hm=d=>new Date(d).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-dig
 const fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const n=v=>v==null?0:+v;
 const set=(id,v,c)=>{$(id).textContent=v;$(id).className='big '+(c||'')};
-let PA=[],J=[],B=[],sig='';
+let PA=[],J=[],B=[],CH=[],sig='',annee=null;
+const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const CATS=['Location salle','Matériel (jetons, cartes, tables)','Nourriture et boissons','Publicité','Frais bancaires','Autre'];
 function calc(p){
   const js=J.filter(j=>j.partie===p.id),bs=B.filter(b=>b.partie===p.id);
   const jeu=js.reduce((a,j)=>a+n(j.buyin)+n(j.recaves),0),co=js.reduce((a,j)=>a+n(j.cashout),0),bo=bs.reduce((a,b)=>a+n(b.montant),0);
@@ -260,13 +284,36 @@ function render(){
   const done=PA.filter(p=>p.statut==='terminee');
   $('hist').innerHTML=done.length?done.slice(0,30).map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td><td class="n hide-m ${cls(k.net)}">${sg(k.net)}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">Aucune partie terminée.</td></tr>';
 }
+function compta(){
+  const done=PA.filter(p=>p.statut==='terminee').map(p=>({p,k:calc(p)}));
+  const years=[...new Set([...done.map(d=>d.p.date.slice(0,4)),...CH.map(c=>c.date.slice(0,4)),String(Math.max(2027,new Date().getFullYear()))])].sort();
+  if(!annee||!years.includes(annee))annee=years[years.length-1];
+  $('segA').innerHTML=years.map(y=>`<button type="button" data-a="${y}" aria-pressed="${y===annee}">${y}</button>`).join('');
+  document.querySelectorAll('#segA button').forEach(b=>b.onclick=()=>{annee=b.dataset.a;compta()});
+  $('c-title').textContent='Comptabilité de la room · '+annee;
+  const row=(lab,D,C,strong)=>{const rev=D.reduce((a,d)=>a+d.k.rev+d.k.bo,0),bo=D.reduce((a,d)=>a+d.k.bo,0),cr=D.reduce((a,d)=>a+d.k.cout,0),ch=C.reduce((a,c)=>a+n(c.montant),0),tot=bo+cr+ch,net=rev-tot;return{rev,bo,cr,ch,tot,net,html:`<tr${strong?' class="tot"':''}><td>${lab}</td><td class="n">${chf(rev)}</td><td class="n">${chf(bo)}</td><td class="n">${chf(cr)}</td><td class="n">${chf(ch)}</td><td class="n hide-m">${chf(tot)}</td><td class="n ${cls(net)}"><b>${sg(net)}</b></td></tr>`}};
+  const Dy=done.filter(d=>d.p.date.startsWith(annee)),Cy=CH.filter(c=>c.date.startsWith(annee));
+  const rows=MOIS.map((m,i)=>{const k=annee+'-'+String(i+1).padStart(2,'0');return row(m,Dy.filter(d=>d.p.date.startsWith(k)),Cy.filter(c=>c.date.startsWith(k)))});
+  const T=row('Total '+annee,Dy,Cy,true);
+  $('c-mois').innerHTML=rows.map(r=>r.html).join('')+T.html;
+  $('c-rev').textContent=chf(T.rev);$('c-rev2').textContent=Dy.length+' partie'+(Dy.length>1?'s':'')+' terminée'+(Dy.length>1?'s':'')+' en '+annee;
+  $('c-ch').textContent=chf(T.tot);$('c-ch2').textContent='bonus '+chf(T.bo)+' · croupiers '+chf(T.cr)+' · autres '+chf(T.ch);
+  $('c-net').textContent=sg(T.net);$('c-net').className='big '+cls(T.net);$('c-net2').textContent='en '+annee;
+  $('c-list').innerHTML=Cy.length?[...Cy].reverse().map(c=>`<tr><td>${fd(c.date)}</td><td>${esc(c.categorie)}</td><td class="hide-m">${esc(c.libelle||'')}</td><td class="n">${chf(n(c.montant))}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Aucune charge en '+annee+'.</td></tr>';
+  const byCat=CATS.map(c=>[c,Cy.filter(x=>x.categorie===c).reduce((a,x)=>a+n(x.montant),0)]);const autres=Cy.filter(x=>!CATS.includes(x.categorie)).reduce((a,x)=>a+n(x.montant),0);
+  $('c-cat').innerHTML=[...byCat,['Autres catégories (texte libre)',autres]].map(([a,b])=>`<div class="stat"><span class="mute">${esc(a)}</span><span>${chf(b)}</span></div>`).join('');
+  const A=row('',done,CH);
+  $('c-all').innerHTML=[['Revenus des tables',chf(A.rev)],['Total charges',chf(A.tot)],['Résultat net','<b class="'+cls(A.net)+'">'+sg(A.net)+'</b>']].map(([a,b])=>`<div class="stat"><span class="mute">${a}</span><span>${b}</span></div>`).join('');
+}
+function view(v){const c=v==='compta';$('view-partie').hidden=c;$('view-compta').hidden=!c;$('v-partie').setAttribute('aria-pressed',!c);$('v-compta').setAttribute('aria-pressed',c);if(c)compta();if(location.hash!==(c?'#compta':'')){history.replaceState(null,'',c?'#compta':location.pathname)}}
+$('v-partie').onclick=()=>view('partie');$('v-compta').onclick=()=>view('compta');
 const get=p=>fetch(SB+p,{headers:{apikey:KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 async function load(){
-  const [p,j,b]=await Promise.all([get('room_parties?select=*&order=numero.desc&limit=60'),get('room_joueurs?select=*&order=partie,ordre,id'),get('room_bonus?select=*&order=id')]);
-  const k=JSON.stringify([p,j,b]);if(k===sig)return;sig=k;PA=p;J=j;B=b;
-  $('sync').textContent='Données de ta base, mises à jour toutes les 20 secondes.';render();
+  const [p,j,b,ch]=await Promise.all([get('room_parties?select=*&order=numero.desc'),get('room_joueurs?select=*&order=partie,ordre,id'),get('room_bonus?select=*&order=id'),get('room_charges?select=*&order=date,id')]);
+  const k=JSON.stringify([p,j,b,ch]);if(k===sig)return;sig=k;PA=p;J=j;B=b;CH=ch;
+  $('sync').textContent='Données de ta base, mises à jour toutes les 20 secondes.';render();if(!$('view-compta').hidden)compta();
 }
-render();
+render();if(location.hash==='#compta')view('compta');
 load().catch(()=>{$('sync').textContent='Ta base ne répond pas pour le moment. Recharge la page plus tard.'});
 setInterval(()=>{if(document.visibilityState==='visible')load().catch(()=>{})},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load().catch(()=>{})});
