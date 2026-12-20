@@ -223,6 +223,11 @@ td.empty{text-align:start}
       <p class="note">Revenus des tables = buy-ins + recaves − cash-outs − tips pris sur les jetons (avant bonus). Croupiers = tarif horaire × heures (les tips ne sont pas une charge de la room). Seules les parties terminées comptent.</p>
     </section>
     <section class="card sec">
+      <h2>Parties de l’année</h2>
+      <div style="overflow-x:auto"><table class="tight"><thead><tr><th>N°</th><th>Date</th><th class="hide-m">Lieu</th><th class="n">Joueurs</th><th class="n hide-m">En jeu</th><th class="n">Revenu room</th><th class="n">Net après croupier</th></tr></thead><tbody id="c-parties"></tbody></table></div>
+      <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons. Net après croupier = revenu room − tarif horaire × heures.</p>
+    </section>
+    <section class="card sec">
       <h2>Croupiers</h2>
       <div style="overflow-x:auto"><table class="tight"><thead><tr><th>N°</th><th>Date</th><th>Croupier</th><th class="n hide-m">Tarif</th><th class="n">Heures</th><th class="n hide-m">Tips</th><th class="n">Total dû</th><th class="n hide-m">Coût room</th></tr></thead><tbody id="c-cr"></tbody></table></div>
       <p class="note">Total dû au croupier = tarif horaire × heures + tips. Coût pour la room = tarif horaire × heures (les tips sont payés par les joueurs).</p>
@@ -303,6 +308,8 @@ function compta(){
   $('c-list').innerHTML=Cy.length?[...Cy].reverse().map(c=>`<tr><td>${fd(c.date)}</td><td>${esc(c.categorie)}</td><td class="hide-m">${esc(c.libelle||'')}</td><td class="n">${chf(n(c.montant))}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Aucune charge en '+annee+'.</td></tr>';
   const byCat=CATS.map(c=>[c,Cy.filter(x=>x.categorie===c).reduce((a,x)=>a+n(x.montant),0)]);const autres=Cy.filter(x=>!CATS.includes(x.categorie)).reduce((a,x)=>a+n(x.montant),0);
   $('c-cat').innerHTML=[...byCat,['Autres catégories (texte libre)',autres]].map(([a,b])=>`<div class="stat"><span class="mute">${esc(a)}</span><span>${chf(b)}</span></div>`).join('');
+  const PY=done.filter(d=>d.p.date.startsWith(annee));
+  $('c-parties').innerHTML=PY.length?PY.map(({p,k})=>`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td><td class="n ${cls(k.net)}"><b>${sg(k.net)}</b></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Aucune partie terminée en '+annee+'.</td></tr>';
   const crs=PA.filter(p=>p.date.startsWith(annee)&&(p.croupier_nom||p.croupier_tarif!=null||n(p.tips)));
   $('c-cr').innerHTML=crs.length?crs.map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}${p.statut==='en_cours'?' <span class="warn">en cours</span>':''}</td><td>${esc(p.croupier_nom||'–')}</td><td class="n hide-m">${p.croupier_tarif!=null?chf(+p.croupier_tarif)+'/h':'–'}</td><td class="n">${k.h!=null?k.h.toFixed(2).replace('.',',')+' h':'–'}</td><td class="n hide-m">${chf(k.tips)}${p.tips_sur_jetons?'':' <span class="mute">(hors jetons)</span>'}</td><td class="n"><b>${chf(k.du)}</b></td><td class="n hide-m">${chf(k.cout)}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Aucun croupier en '+annee+'.</td></tr>';
   const A=row('',done,CH);
