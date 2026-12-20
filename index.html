@@ -296,6 +296,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 @media (prefers-reduced-motion: reduce){.sh-card,.sh-btn,.sh-tbl tbody tr{transition:none}}
 </style>
 
+<style id="sx-top5">.sh-kpis{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin-top:20px}.sh-bar{margin:20px 0 4px}@media(max-width:900px){.sh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sh-kpis>.sh-kpi:last-child:nth-child(odd){grid-column:1/-1}}</style>
 <div class="sh-wrap">
   <header id="titre" class="sh-hero">
    <div class="sh-hero-text">
@@ -311,11 +312,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </header>
 
   
-  <nav class="sh-bar" id="periode" aria-label="Période">
-    <span class="sh-bar-label">Période</span>
-    <span class="sh-seg" data-draw="periode-btns" data-source="periodes" role="group" aria-label="Période"></span>
-    
-  </nav>
 
   
 
@@ -353,6 +349,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </section>
 
   <p class="sh-hint">Clique sur une carte pour voir le détail.</p>
+
+  <nav class="sh-bar" id="periode" aria-label="Période">
+    <span class="sh-bar-label">Période</span>
+    <span class="sh-seg" data-draw="periode-btns" data-source="periodes" role="group" aria-label="Période"></span>
+    
+  </nav>
+
 
   <section class="sh-card sh-detail" id="detail" hidden aria-live="polite">
     <div class="sh-card-head">
