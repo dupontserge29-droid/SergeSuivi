@@ -281,6 +281,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const eur=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const sgn=n=>(n>0?'+':'')+eur(n);
 const LBL={open:'En cours',won:'Gagné',lost:'Perdu',void:'Remboursé',cash:'Cash-out'};
+let DEB='2027-01';const curM=()=>{const t=today().slice(0,7);return t<DEB?DEB:t};const fromDeb=a=>a.filter(x=>String(x.date||'')>=DEB);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
@@ -347,7 +348,7 @@ function render(){
   $('k-odds').textContent=avg?avg.toFixed(2).replace('.',','):'–';
   $('k-open').textContent=String(open.length);$('k-open2').textContent=open.length?eur(openStake)+' misés':'';
 
-  $('eyebrow').textContent=(!per?'Depuis le début':per.length===4?'Année '+per:monthName(per))+' · Serge Dupont';
+  $('eyebrow').textContent=(!per?'Depuis janvier 2027':per.length===4?'Année '+per:monthName(per))+' · Serge Dupont';
   if(!all.length){$('subline').textContent=(per?perLabel(per)+', aucun pari.':'Aucun pari pour l\u2019instant.')+' Envoie-moi tes paris pour suivre ta bankroll.'}
   else{
     const pre=per?perLabel(per)+' : ':'';
@@ -401,16 +402,16 @@ const perLabel=p=>p.length===4?'En '+p:(()=>{const [y,m]=p.split('-');const t=ne
 const monthName=m=>{const [y,mm]=m.split('-');return new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())};
 function stats(list){const d=list.filter(settled),p=d.reduce((s,b)=>s+pnl(b),0),st=d.filter(b=>b.status!=='void').reduce((s,b)=>s+(+b.stake||0),0),dec=d.filter(b=>b.status!=='void'),w=dec.filter(b=>pnl(b)>0).length;return{n:list.length,p,st,roi:st?p/st*100:null,rate:dec.length?w/dec.length*100:null}}
 function renderPeriods(every){
-  const cur=today().slice(0,7),ms=new Set(every.map(b=>String(b.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
+  const cur=curM(),ms=new Set(every.map(b=>String(b.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
   const years=[...new Set([...ms].map(m=>m.slice(0,4)).concat(cur.slice(0,4)))].sort();
   const y=per?per.slice(0,4):cur.slice(0,4);
   $('segY').innerHTML=[['','Tout'],...years.map(v=>[v,v])].map(([v,l])=>`<button data-p="${esc(v)}" aria-pressed="${per===v}">${esc(l)}</button>`).join('');
   const short=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
   $('segM').innerHTML=short.map((l,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return `<button data-p="${m}" aria-pressed="${per===m}" class="${ms.has(m)?'has':'empty'}" title="${esc(monthName(m))}">${l}</button>`}).join('');
-  $('perlbl').textContent=!per?'Depuis le début':per.length===4?'Année '+per:monthName(per);
+  $('perlbl').textContent=!per?'Depuis janvier 2027':per.length===4?'Année '+per:monthName(per);
 }
 function renderGoal(everyDone){
-  const cur=today().slice(0,7),m=per.length===7?per:cur;
+  const cur=curM(),m=per.length===7?per:cur;
   const p=everyDone.filter(b=>String(b.date||'').startsWith(m)).reduce((s,b)=>s+pnl(b),0),t=goalOf(m);
   $('g-title').textContent='Objectif de '+monthName(m).toLowerCase();
   const gv=$('g-val');
@@ -419,7 +420,7 @@ function renderGoal(everyDone){
     gv.innerHTML=`<span class="${p>0?'pos':p<0?'neg':''}">${esc(sgn(p))}</span> <small>sur ${esc(eur(t))}</small>`;gv.className='big';
     const pc=Math.max(0,Math.min(100,p/t*100));$('g-bar').style.width=pc+'%';$('g-prog').classList.toggle('done',p>=t);
     let txt=p>=t?'Objectif atteint, bravo. ':'Encore '+eur(t-p)+' pour atteindre l\u2019objectif ('+Math.round(pc)+' %). ';
-    if(m===cur){const d=new Date(),left=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate();txt+=left?left+' jour'+(left>1?'s':'')+' restant'+(left>1?'s':'')+' dans le mois.':'Dernier jour du mois.'}
+    if(m===today().slice(0,7)){const d=new Date(),left=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate();txt+=left?left+' jour'+(left>1?'s':'')+' restant'+(left>1?'s':'')+' dans le mois.':'Dernier jour du mois.'}
     $('g-txt').textContent=txt;
   }
   const gi=$('g-in');if(gi!==document.activeElement){gi.value=t||'';gi.dataset.m=m}
@@ -435,10 +436,10 @@ function renderRecap(every){
   $('recap').innerHTML=years.map(y=>row(y,'Année '+y,every.filter(b=>String(b.date||'').startsWith(y)),'yr')+ms.filter(m=>m.startsWith(y)).map(m=>row(m,monthName(m),every.filter(b=>String(b.date||'').startsWith(m)),'')).join('')).join('');
 }
 $('perbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.step){const base=per.length===7?per:(per.length===4?per+'-'+(per===today().slice(0,4)?today().slice(5,7):'01'):today().slice(0,7));const [y,m]=base.split('-').map(Number);const d=new Date(y,m-1+(per.length===7?+b.dataset.step:0),1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();return}
+  if(b.dataset.step){const base=per.length===7?per:(per.length===4?per+'-'+(per===curM().slice(0,4)?curM().slice(5,7):'01'):curM());const [y,m]=base.split('-').map(Number);const d=new Date(y,m-1+(per.length===7?+b.dataset.step:0),1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();return}
   per=b.dataset.p===per&&per.length===7?per.slice(0,4):b.dataset.p;render()});
 $('recap').addEventListener('click',e=>{const tr=e.target.closest('tr[data-p]');if(!tr)return;per=per===tr.dataset.p?'':tr.dataset.p;render();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-$('goalform').addEventListener('submit',async e=>{e.preventDefault();const m=$('g-in').dataset.m||today().slice(0,7),v=+$('g-in').value||0;try{await saveGoal(m,v);$('g-in').blur();toast(v?'Objectif fixé à '+eur(v):'Objectif retiré',null)}catch{toast('Impossible d\u2019enregistrer',null)}});
+$('goalform').addEventListener('submit',async e=>{e.preventDefault();const m=$('g-in').dataset.m||curM(),v=+$('g-in').value||0;try{await saveGoal(m,v);$('g-in').blur();toast(v?'Objectif fixé à '+eur(v):'Objectif retiré',null)}catch{toast('Impossible d\u2019enregistrer',null)}});
 
 function renderMoves(){
   const list=moves.filter(m=>!per||String(m.date||'').startsWith(per)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -573,9 +574,10 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};moves=ld.moves||[];ren
   async function loadSB(){
     const [p,o,g,w]=await Promise.all([sbGet('paris?select=*&order=date,created'),sbGet('paris_objectifs?select=*'),sbGet('paris_reglages?select=*'),sbGet('paris_retraits?select=*&order=date').catch(()=>[])]);
     const k=JSON.stringify([p,o,g,w]);if(k===sig)return;sig=k;
-    bets=p.map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
+    const dg=g.find(r=>r.cle==='debut_mois');if(dg){const v=String(Math.round(+dg.valeur));DEB=v.slice(0,4)+'-'+v.slice(4,6)}
+    bets=fromDeb(p).map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
     goals={};o.forEach(r=>goals[r.mois]=+r.objectif);
-    moves=w.map(r=>({id:r.id,date:r.date,amount:+r.montant,note:r.note||''}));
+    moves=fromDeb(w).map(r=>({id:r.id,date:r.date,amount:+r.montant,note:r.note||''}));
     const b=g.find(r=>r.cle==='bankroll_depart');if(b)start=+b.valeur;const og=g.find(r=>r.cle==='objectif_mensuel');if(og)defGoal=+og.valeur;
     $('bk0').textContent='Bankroll de départ · '+eur(start);
     $('sync').textContent='Données de ta base, mises à jour automatiquement.';
@@ -589,10 +591,10 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};moves=ld.moves||[];ren
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){clearTimeout(timer);$('sync').textContent='Enregistrement sur cet appareil uniquement.';return}
   bets=[];render();
-  db.collection('moves').onSnapshot(s=>{moves=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+  db.collection('moves').onSnapshot(s=>{moves=fromDeb(s.docs.map(d=>({id:d.id,...d.data()})));render()},()=>{});
   db.collection('goals').onSnapshot(s=>{goals={};s.docs.forEach(d=>{const t=+d.data().target;if(t>0)goals[d.id]=t});render()},()=>{});
   db.collection('bets').onSnapshot(s=>{
-    bets=s.docs.map(d=>({id:d.id,...d.data()}));render();
+    bets=fromDeb(s.docs.map(d=>({id:d.id,...d.data()})));render();
     if(!s.metadata.fromCache){clearTimeout(timer);$('sync').textContent='Enregistré en ligne, synchronisé sur tous tes appareils.'}
   },err=>{clearTimeout(timer);$('sync').textContent='Synchronisation interrompue ('+err.code+'). Recharge la page plus tard.'});
 })();

@@ -172,7 +172,7 @@ td.empty{text-align:start}
   <div class="wrap">
     <div class="hero">
       <div class="hero-text">
-        <p class="eyebrow" id="eyebrow">Depuis le début · Serge Dupont</p>
+        <p class="eyebrow" id="eyebrow">Depuis janvier 2027 · Serge Dupont</p>
         <h1>Suivi du poker</h1>
         <p class="lede" id="lede">Chargement de tes sessions…</p>
       </div>
@@ -253,7 +253,8 @@ const hh=m=>(m/60).toLocaleString('fr-FR',{maximumFractionDigits:1})+' h';
 const cls=n=>n>0?'pos':n<0?'neg':'';
 const fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S=[],M=[],start=0,per='',sig='',dim='jeu';
+let S=[],M=[],start=0,per='',sig='',dim='jeu',DEB='2027-01';
+const nowM=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};const curM=()=>nowM()<DEB?DEB:nowM();const fromDeb=a=>a.filter(x=>String(x.date||'')>=DEB);
 const inv=s=>s.mise+s.frais;
 const pr=s=>s.gain+s.jackpot-s.mise-s.frais;
 const tour=s=>s.type!=='cash';
@@ -261,16 +262,16 @@ const inPer=x=>!per||x.date.startsWith(per);
 function agg(L){const p=L.reduce((a,s)=>a+pr(s),0),i=L.reduce((a,s)=>a+inv(s),0),T=L.filter(s=>s.duree_min),m=T.reduce((a,s)=>a+s.duree_min,0),pm=T.reduce((a,s)=>a+pr(s),0);return{n:L.length,p,i,m,eh:m?pm/(m/60):null,roi:i?p/i*100:null}}
 function moment(s){if(!s.debut)return'Heure non saisie';const h=new Date(s.debut).getHours();return h<6?'Nuit (0 h – 6 h)':h<12?'Matin (6 h – 12 h)':h<18?'Après-midi (12 h – 18 h)':'Soir (18 h – 24 h)'}
 const DIMS={jeu:['Jeu',s=>s.jeu||'–'],type:['Type',s=>TYPES[s.type]||s.type],limite:['Limite',s=>s.limite||'–'],mise:['Blinds / buy-in',s=>s.blinds||(tour(s)?'Buy-in '+eur(s.mise):'–')],lieu:['Lieu',s=>s.lieu||'–'],format:['Live / en ligne',s=>s.format==='online'?'En ligne':'Live'],jour:['Jour',s=>{const j=JOURS[new Date(s.date+'T12:00').getDay()];return j[0].toUpperCase()+j.slice(1)}],moment:['Moment',moment]};
-function perLabel(){if(!per)return'Depuis le début';if(per.length===4)return'Année '+per;return MOL[+per.slice(5)-1][0].toUpperCase()+MOL[+per.slice(5)-1].slice(1)+' '+per.slice(0,4)}
+function perLabel(){if(!per)return'Depuis janvier 2027';if(per.length===4)return'Année '+per;return MOL[+per.slice(5)-1][0].toUpperCase()+MOL[+per.slice(5)-1].slice(1)+' '+per.slice(0,4)}
 function seg(){
-  const years=[...new Set([...S,...M].map(s=>s.date.slice(0,4)))].sort();const cy=String(new Date().getFullYear());if(!years.includes(cy))years.push(cy);
+  const years=[...new Set([...S,...M].map(s=>s.date.slice(0,4)))].sort();const cy=curM().slice(0,4);if(!years.includes(cy))years.push(cy);
   const y=per?per.slice(0,4):years[years.length-1];
   $('segY').innerHTML=['',...years].map(v=>`<button type="button" data-p="${v}" aria-pressed="${per===v}">${v||'Tout'}</button>`).join('');
   $('segM').innerHTML=MO.map((m,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');const has=S.some(s=>s.date.startsWith(k));return`<button type="button" data-p="${k}" aria-pressed="${per===k}" class="${has?'has':'empty'}">${m}</button>`}).join('');
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{per=per===b.dataset.p&&b.dataset.p.length===7?b.dataset.p.slice(0,4):b.dataset.p;render()});
   $('perlbl').textContent=perLabel();
 }
-document.querySelectorAll('.stp').forEach(b=>b.onclick=()=>{const t=new Date();let y=t.getFullYear(),m=t.getMonth();if(per.length===7){y=+per.slice(0,4);m=+per.slice(5)-1+ +b.dataset.step}else if(per.length===4){y=+per;m=b.dataset.step>0?0:11}const d=new Date(y,m,1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()});
+document.querySelectorAll('.stp').forEach(b=>b.onclick=()=>{const c=curM();let y=+c.slice(0,4),m=+c.slice(5)-1;if(per.length===7){y=+per.slice(0,4);m=+per.slice(5)-1+ +b.dataset.step}else if(per.length===4){y=+per;m=b.dataset.step>0?0:11}const d=new Date(y,m,1);per=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()});
 function chart(L){
   if(!L.length){$('chart').innerHTML='<p class="empty">La courbe apparaîtra après ta première session.</p>';return}
   const W=640,H=220,P=40;let c=0;const pts=[0,...L.map(s=>c+=pr(s))];
@@ -301,7 +302,7 @@ function render(){
   const Tn=L.filter(tour);const itm=Tn.filter(s=>s.gain>0).length;$('k-itm').textContent=Tn.length?Math.round(itm/Tn.length*100)+' %':'–';$('k-itm2').textContent=Tn.length?itm+' sur '+Tn.length+' tournois':'places payées';
   chart(L);
   // tendance 3 mois
-  const now=new Date(),tm=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
+  const c0=curM(),now=new Date(+c0.slice(0,4),+c0.slice(5)-1,1),tm=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
   $('trend').innerHTML=tm.map(k=>{const a=agg(S.filter(s=>s.date.startsWith(k)));return`<tr><td>${MOL[+k.slice(5)-1][0].toUpperCase()+MOL[+k.slice(5)-1].slice(1)}</td><td class="n">${a.m?hh(a.m):'–'}</td><td class="n ${cls(a.eh)}">${a.eh==null?'–':sg(a.eh).replace('€','€/h')}</td><td class="n hide-m">${pct(a.roi)}</td><td class="n ${cls(a.p)}">${a.n?sg(a.p):'–'}</td></tr>`}).join('');
   // analyse
   $('dims').innerHTML=Object.entries(DIMS).map(([k,[l]])=>`<button type="button" data-d="${k}" aria-pressed="${dim===k}">${l}</button>`).join('');
@@ -332,8 +333,10 @@ function render(){
 const get=p=>fetch(SB+p,{headers:{apikey:KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const num=v=>v==null?0:+v;
 async function load(){
-  const [s,g,m]=await Promise.all([get('poker_sessions?select=*&order=date,debut,created'),get('poker_reglages?select=*'),get('poker_mouvements?select=*&order=date,created').catch(()=>[])]);
+  let [s,g,m]=await Promise.all([get('poker_sessions?select=*&order=date,debut,created'),get('poker_reglages?select=*'),get('poker_mouvements?select=*&order=date,created').catch(()=>[])]);
   const k=JSON.stringify([s,g,m]);if(k===sig)return;sig=k;
+  const dg=g.find(r=>r.cle==='debut_mois');if(dg){const v=String(Math.round(+dg.valeur));DEB=v.slice(0,4)+'-'+v.slice(4,6)}
+  s=fromDeb(s);m=fromDeb(m);
   S=s.map(r=>{const o={...r,mise:num(r.mise),gain:num(r.gain),frais:num(r.frais),jackpot:num(r.jackpot),grosse_blind:r.grosse_blind==null?null:+r.grosse_blind,duree_min:r.duree_min==null?null:+r.duree_min};if(o.duree_min==null&&r.debut&&r.fin)o.duree_min=Math.max(0,(new Date(r.fin)-new Date(r.debut))/60000-num(r.pause_min));return o});
   M=m.map(r=>({...r,montant:num(r.montant)}));
   const b=g.find(r=>r.cle==='bankroll_depart');start=b?+b.valeur:0;
