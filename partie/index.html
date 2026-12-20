@@ -180,14 +180,14 @@ td.empty{text-align:start}
         <p class="lede" id="lede">Chargement…</p>
       </div>
       <div class="hero-num">
-        <p class="hl" id="h-lbl">Revenu de la room</p>
+        <p class="hl" id="h-lbl">Cash sur la table</p>
         <p class="hv" id="h-rev">–</p>
         <p class="hl" id="h-sub">–</p>
       </div>
     </div>
     <div class="kpis">
       <div class="kpi"><span>Joueurs</span><div class="big" id="k-j">–</div><small id="k-j2"></small></div>
-      <div class="kpi"><span>Total en jeu</span><div class="big" id="k-jeu">–</div><small id="k-jeu2"></small></div>
+      <div class="kpi"><span>Revenu de la room</span><div class="big" id="k-jeu">–</div><small id="k-jeu2"></small></div>
       <div class="kpi"><span>Total cash-outs</span><div class="big" id="k-co">–</div><small id="k-co2"></small></div>
       <div class="kpi"><span>Bonus payés</span><div class="big" id="k-bo">–</div><small id="k-bo2"></small></div>
       <div class="kpi"><span>Contrôle</span><div class="big" id="k-ctl">–</div><small id="k-ctl2"></small></div>
@@ -264,15 +264,16 @@ function render(){
   const cur=PA.find(p=>p.statut==='en_cours')||PA[0];
   if(!cur){
     $('lede').textContent='Aucune partie pour l’instant. Écris-moi quand tu lances une partie (lieu, blinds, joueurs et buy-ins), puis les recaves, cash-outs, bonus et le croupier : je remplis cette page.';
-    ['k-j','k-jeu','k-co','k-bo','k-ctl'].forEach(i=>set(i,'–'));$('h-rev').textContent='–';['k-j2','k-jeu2','k-co2','k-bo2','k-ctl2'].forEach(i=>$(i).textContent='');$('h-sub').textContent='Pas de partie';
+    ['k-j','k-jeu','k-co','k-bo','k-ctl'].forEach(i=>set(i,'–'));$('h-rev').textContent='–';['k-j2','k-jeu2','k-co2','k-bo2','k-ctl2'].forEach(i=>$(i).textContent='');$('h-sub').textContent='Buy-ins et recaves de la partie';
     $('pl').innerHTML='<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';$('bo').innerHTML='<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';$('cr').innerHTML='<p class="empty">Pas de croupier saisi.</p>';$('hist').innerHTML='<tr><td colspan="7" class="empty">Aucune partie terminée.</td></tr>';return}
   const c=calc(cur);
   $('eyebrow').innerHTML=(c.enCours?'<span class="live-dot"></span>Partie en cours':'Dernière partie · terminée')+' · Serge Dupont';
   $('lede').textContent='Partie n° '+cur.numero+' · '+fd(cur.date)+[cur.lieu,cur.blinds?'blinds '+cur.blinds:''].filter(Boolean).map(x=>' · '+x).join('')+(cur.debut?' · début '+hm(cur.debut):'')+(cur.fin?' · fin '+hm(cur.fin):'')+'.';
-  $('h-lbl').textContent=c.enCours?'Revenu de la room (pour l’instant)':'Revenu de la room';
-  $('h-rev').textContent=sg(c.rev);$('h-sub').textContent=cur.croupier_tarif!=null?'Net après croupier '+sg(c.net):'Bonus et tips déduits';
+  $('h-lbl').textContent='Cash sur la table';
+  const bi=c.js.reduce((a,j)=>a+n(j.buyin),0),rb=c.js.reduce((a,j)=>a+n(j.recaves),0);
+  $('h-rev').textContent=chf(c.jeu);$('h-sub').textContent='Buy-ins '+chf(bi)+' · recaves '+chf(rb);
   set('k-j',String(c.js.length));$('k-j2').textContent=c.manque?c.manque+' encore à table':'tous sortis';
-  set('k-jeu',chf(c.jeu));$('k-jeu2').textContent='buy-ins '+chf(c.js.reduce((a,j)=>a+n(j.buyin),0));
+  set('k-jeu',sg(c.rev),cls(c.rev));$('k-jeu2').textContent=cur.croupier_tarif!=null?'net après croupier '+sg(c.net):(c.enCours?'pour l’instant':'bonus et tips déduits');
   set('k-co',chf(c.co));$('k-co2').textContent=c.js.length-c.manque+' sur '+c.js.length+' saisis';
   set('k-bo',chf(c.bo));$('k-bo2').textContent=c.bs.length?c.bs.length+' bonus':'aucun';
   set('k-ctl',c.ctl||'–',c.ctl==='OK'?'ok':c.ctl?'warn':'');$('k-ctl2').textContent=c.ctl==='OK'?'les comptes tombent juste':c.ctl==='Écart négatif'?'plus de cash-outs que de jetons vendus':c.ctl?'il manque des cash-outs':'';
