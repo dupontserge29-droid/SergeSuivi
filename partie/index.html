@@ -187,7 +187,7 @@ td.empty{text-align:start}
     </div>
     <div class="kpis">
       <div class="kpi"><span>Joueurs</span><div class="big" id="k-j">–</div><small id="k-j2"></small></div>
-      <div class="kpi"><span>Revenu de la room</span><div class="big" id="k-jeu">–</div><small id="k-jeu2"></small></div>
+      <div class="kpi"><span>Recaves</span><div class="big" id="k-jeu">–</div><small id="k-jeu2"></small></div>
       <div class="kpi"><span>Total cash-outs</span><div class="big" id="k-co">–</div><small id="k-co2"></small></div>
       <div class="kpi"><span>Bonus payés</span><div class="big" id="k-bo">–</div><small id="k-bo2"></small></div>
       <div class="kpi"><span>Contrôle</span><div class="big" id="k-ctl">–</div><small id="k-ctl2"></small></div>
@@ -275,7 +275,7 @@ function render(){
   const bi=c.js.reduce((a,j)=>a+n(j.buyin),0),rb=c.js.reduce((a,j)=>a+n(j.recaves),0);
   $('h-rev').textContent=chf(c.jeu);$('h-sub').textContent='Buy-ins '+chf(bi)+' · recaves '+chf(rb);
   set('k-j',String(c.js.length));$('k-j2').textContent=c.manque?c.manque+' encore à table':'tous sortis';
-  {const rt=c.jeu-c.co;set('k-jeu',sg(rt),cls(rt));$('k-jeu2').textContent='total en jeu − cash-outs'+(c.manque?' · pour l’instant':'')}
+  {const nr=c.js.filter(j=>n(j.recaves)>0).length;set('k-jeu',chf(rb));$('k-jeu2').textContent=nr?nr+' joueur'+(nr>1?'s':'')+' ont recavé':'aucune recave'}
   set('k-co',chf(c.co));$('k-co2').textContent=c.js.length-c.manque+' sur '+c.js.length+' saisis';
   set('k-bo',chf(c.bo));$('k-bo2').textContent=c.bs.length?c.bs.length+' bonus':'aucun';
   set('k-ctl',c.ctl||'–',c.ctl==='OK'?'ok':c.ctl?'warn':'');$('k-ctl2').textContent=c.ctl==='OK'?'les comptes tombent juste':c.ctl==='Écart négatif'?'plus de cash-outs que de jetons vendus':c.ctl?'il manque des cash-outs':'';
