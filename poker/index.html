@@ -172,7 +172,7 @@ td.empty{text-align:start}
   <div class="wrap">
     <div class="hero">
       <div class="hero-text">
-        <p class="eyebrow" id="eyebrow">Depuis janvier 2027 · Serge Dupont</p>
+        <p class="eyebrow" id="eyebrow">Poker · Serge Dupont</p>
         <h1>Suivi du poker</h1>
         <p class="lede" id="lede">Chargement de tes sessions…</p>
       </div>
@@ -262,7 +262,7 @@ const inPer=x=>!per||x.date.startsWith(per);
 function agg(L){const p=L.reduce((a,s)=>a+pr(s),0),i=L.reduce((a,s)=>a+inv(s),0),T=L.filter(s=>s.duree_min),m=T.reduce((a,s)=>a+s.duree_min,0),pm=T.reduce((a,s)=>a+pr(s),0);return{n:L.length,p,i,m,eh:m?pm/(m/60):null,roi:i?p/i*100:null}}
 function moment(s){if(!s.debut)return'Heure non saisie';const h=new Date(s.debut).getHours();return h<6?'Nuit (0 h – 6 h)':h<12?'Matin (6 h – 12 h)':h<18?'Après-midi (12 h – 18 h)':'Soir (18 h – 24 h)'}
 const DIMS={jeu:['Jeu',s=>s.jeu||'–'],type:['Type',s=>TYPES[s.type]||s.type],limite:['Limite',s=>s.limite||'–'],mise:['Blinds / buy-in',s=>s.blinds||(tour(s)?'Buy-in '+eur(s.mise):'–')],lieu:['Lieu',s=>s.lieu||'–'],format:['Live / en ligne',s=>s.format==='online'?'En ligne':'Live'],jour:['Jour',s=>{const j=JOURS[new Date(s.date+'T12:00').getDay()];return j[0].toUpperCase()+j.slice(1)}],moment:['Moment',moment]};
-function perLabel(){if(!per)return'Depuis janvier 2027';if(per.length===4)return'Année '+per;return MOL[+per.slice(5)-1][0].toUpperCase()+MOL[+per.slice(5)-1].slice(1)+' '+per.slice(0,4)}
+function perLabel(){if(!per)return'Depuis '+MOL[+DEB.slice(5)-1]+' '+DEB.slice(0,4);if(per.length===4)return'Année '+per;return MOL[+per.slice(5)-1][0].toUpperCase()+MOL[+per.slice(5)-1].slice(1)+' '+per.slice(0,4)}
 function seg(){
   const years=[...new Set([...S,...M].map(s=>s.date.slice(0,4)))].sort();const cy=curM().slice(0,4);if(!years.includes(cy))years.push(cy);
   const y=per?per.slice(0,4):years[years.length-1];
