@@ -152,7 +152,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>
-.kpis2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.goal .status{color:var(--mute);font-size:13.5px}.kpis2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#22304d;color:#a9c3ff}
 .mute{color:var(--mute)}
 td.n,th.n{text-align:right;white-space:nowrap}
@@ -198,6 +198,8 @@ td.empty{text-align:start}
     <div class="segrow"><span class="seglbl">Période</span><div class="seg" id="segY"></div><b class="perlbl" id="perlbl"></b></div>
     <div class="segrow"><button class="stp" data-step="-1" aria-label="Mois précédent">‹</button><div class="seg months" id="segM"></div><button class="stp" data-step="1" aria-label="Mois suivant">›</button></div>
   </div>
+
+  <div id="goals"></div>
 
   <div class="kpis2">
     <div class="card"><span class="mute">Moyenne par session</span><div class="big" id="k-avg" style="font-size:26px;margin-top:4px">–</div><small class="mute" id="k-avg2"></small></div>
@@ -254,7 +256,7 @@ const hh=m=>(m/60).toLocaleString('fr-FR',{maximumFractionDigits:1})+' h';
 const cls=n=>n>0?'pos':n<0?'neg':'';
 const fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S=[],M=[],start=0,per='',sig='',dim='jeu',DEB='2027-01';
+let O=[],S=[],M=[],start=0,per='',sig='',dim='jeu',DEB='2027-01';
 const nowM=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};const curM=()=>nowM()<DEB?DEB:nowM();const fromDeb=a=>a.filter(x=>String(x.date||'')>=DEB);
 const inv=s=>s.mise+s.frais;
 const pr=s=>s.gain+s.jackpot-s.mise-s.frais;
@@ -301,6 +303,8 @@ function render(){
   const C=L.filter(s=>!tour(s)&&s.grosse_blind&&s.duree_min);const bbh=C.reduce((a,s)=>a+pr(s)/s.grosse_blind,0),cm=C.reduce((a,s)=>a+s.duree_min,0);
   $('k-bb').textContent=cm?(bbh/(cm/60)).toFixed(1).replace('.',',')+' bb/h':'–';$('k-bb').className='big '+(cm?cls(bbh):'');
   const Tn=L.filter(tour);const itm=Tn.filter(s=>s.gain>0).length;$('k-itm').textContent=Tn.length?Math.round(itm/Tn.length*100)+' %':'–';$('k-itm2').textContent=Tn.length?itm+' sur '+Tn.length+' tournois':'places payées';
+  $('goals').innerHTML=O.filter(o=>!o.atteint).map(o=>{const got=S.filter(s=>!o.depuis||s.date>=o.depuis).reduce((a,s)=>a+pr(s),0);const p=Math.max(0,Math.min(100,got/o.montant*100));const done=got>=o.montant;
+    return`<section class="card goal" style="margin-bottom:12px"><div><h2>Objectif · ${esc(o.nom)}</h2><div class="big ${cls(got)}">${sg(got)} <small>sur ${eur(o.montant)}</small></div><div class="prog${done?' done':''}"><i style="width:${p.toFixed(1)}%"></i></div><p class="status" style="margin:0">${done?'Objectif atteint, la '+esc(o.nom.toLowerCase())+' est financée par tes gains au poker.':'Encore '+eur(o.montant-Math.max(0,got))+' de gains au poker pour l’atteindre ('+Math.round(p)+' %). Compté sur tous tes gains'+(o.depuis?' depuis le '+fd(o.depuis):'')+', quelle que soit la période choisie.'}</p></div></section>`}).join('');
   chart(L);
   // tendance 3 mois
   const c0=curM(),now=new Date(+c0.slice(0,4),+c0.slice(5)-1,1),tm=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
@@ -334,8 +338,8 @@ function render(){
 const get=p=>fetch(SB+p,{headers:{apikey:KEY},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const num=v=>v==null?0:+v;
 async function load(){
-  let [s,g,m]=await Promise.all([get('poker_sessions?select=*&order=date,debut,created'),get('poker_reglages?select=*'),get('poker_mouvements?select=*&order=date,created').catch(()=>[])]);
-  const k=JSON.stringify([s,g,m]);if(k===sig)return;sig=k;
+  let [s,g,m,o]=await Promise.all([get('poker_sessions?select=*&order=date,debut,created'),get('poker_reglages?select=*'),get('poker_mouvements?select=*&order=date,created').catch(()=>[]),get('poker_objectifs?select=*&order=created').catch(()=>[])]);
+  const k=JSON.stringify([s,g,m,o]);O=o.map(r=>({...r,montant:+r.montant}));if(k===sig)return;sig=k;
   const dg=g.find(r=>r.cle==='debut_mois');if(dg){const v=String(Math.round(+dg.valeur));DEB=v.slice(0,4)+'-'+v.slice(4,6)}
   s=fromDeb(s);m=fromDeb(m);
   S=s.map(r=>{const o={...r,mise:num(r.mise),gain:num(r.gain),frais:num(r.frais),jackpot:num(r.jackpot),grosse_blind:r.grosse_blind==null?null:+r.grosse_blind,duree_min:r.duree_min==null?null:+r.duree_min};if(o.duree_min==null&&r.debut&&r.fin)o.duree_min=Math.max(0,(new Date(r.fin)-new Date(r.debut))/60000-num(r.pause_min));return o});
