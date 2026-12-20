@@ -204,11 +204,6 @@ td.empty{text-align:start}
     <p class="note">Résultat net = cash-out − total investi + bonus reçus.</p>
   </section>
   <section class="card sec"><h2>Bonus payés par la room</h2><table><thead><tr><th>Joueur</th><th>Motif</th><th class="n">Montant</th></tr></thead><tbody id="bo"></tbody></table></section>
-  <section class="card sec">
-    <h2>Dernières parties</h2>
-    <table><thead><tr><th>N°</th><th>Date</th><th class="hide-m">Lieu</th><th class="n">Joueurs</th><th class="n hide-m">En jeu</th><th class="n">Revenu room</th></tr></thead><tbody id="hist"></tbody></table>
-    <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons.</p>
-  </section>
   </div>
   <div id="view-compta" hidden>
     <div class="segrow sec"><span class="seglbl">Année</span><div class="seg" id="segA"></div></div>
@@ -272,7 +267,7 @@ function render(){
   if(!cur){
     $('lede').textContent='Aucune partie pour l’instant. Écris-moi quand tu lances une partie (lieu, blinds, joueurs et buy-ins), puis les recaves, cash-outs, bonus et le croupier : je remplis cette page.';
     ['k-j','k-jeu','k-co','k-bo','k-ctl'].forEach(i=>set(i,'–'));$('h-rev').textContent='–';['k-j2','k-jeu2','k-co2','k-bo2','k-ctl2'].forEach(i=>$(i).textContent='');$('h-sub').textContent='Buy-ins et recaves de la partie';
-    $('pl').innerHTML='<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';$('bo').innerHTML='<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';$('hist').innerHTML='<tr><td colspan="6" class="empty">Aucune partie terminée.</td></tr>';return}
+    $('pl').innerHTML='<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';$('bo').innerHTML='<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';return}
   const c=calc(cur);
   $('eyebrow').innerHTML=(c.enCours?'<span class="live-dot"></span>Partie en cours':'Dernière partie · terminée')+' · Serge Dupont';
   $('lede').textContent='Partie n° '+cur.numero+' · '+fd(cur.date)+[cur.lieu,cur.blinds?'blinds '+cur.blinds:''].filter(Boolean).map(x=>' · '+x).join('')+(cur.debut?' · début '+hm(cur.debut):'')+(cur.fin?' · fin '+hm(cur.fin):'')+'.';
@@ -288,8 +283,6 @@ function render(){
   const tr=c.js.filter(j=>j.cashout!=null).reduce((a,j)=>a+n(j.cashout)-n(j.buyin)-n(j.recaves)+bon(j.joueur),0);
   $('pl').innerHTML=c.js.length?c.js.map(j=>{const inv=n(j.buyin)+n(j.recaves),r=j.cashout==null?null:n(j.cashout)-inv+bon(j.joueur);return`<tr><td>${esc(j.joueur)}${j.note?' <span class="mute">· '+esc(j.note)+'</span>':''}</td><td class="n hide-m">${ct(n(j.buyin))}</td><td class="n hide-m">${n(j.recaves)?ct(n(j.recaves)):'–'}</td><td class="n">${ct(inv)}</td><td class="n">${j.cashout==null?'<span class="warn">à saisir</span>':ct(n(j.cashout))}</td><td class="n ${r==null?'':cls(r)}"><b>${r==null?'–':(narrow()?(r>0?"+":"")+ct(r):sg(r))}</b></td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td class="n hide-m">${ct(c.js.reduce((a,j)=>a+n(j.buyin),0))}</td><td class="n hide-m">${ct(c.js.reduce((a,j)=>a+n(j.recaves),0))}</td><td class="n">${ct(c.jeu)}</td><td class="n">${ct(c.co)}</td><td class="n ${cls(tr)}">${c.js.some(j=>j.cashout!=null)?(narrow()?(tr>0?'+':'')+ct(tr):sg(tr)):'–'}</td></tr>`:'<tr><td colspan="6" class="empty">Pas encore de joueur.</td></tr>';
   $('bo').innerHTML=c.bs.length?c.bs.map(b=>`<tr><td>${esc(b.joueur)}</td><td>${esc(b.motif||'')}</td><td class="n">${chf(n(b.montant))}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Aucun bonus.</td></tr>';
-  const done=PA.filter(p=>p.statut==='terminee');
-  $('hist').innerHTML=done.length?done.slice(0,30).map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Aucune partie terminée.</td></tr>';
 }
 function compta(){
   const done=PA.filter(p=>p.statut==='terminee').map(p=>({p,k:calc(p)}));
