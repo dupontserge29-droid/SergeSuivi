@@ -223,6 +223,11 @@ td.empty{text-align:start}
       <p class="note">Revenu room = buy-ins + recaves − cash-outs − bonus payés − tips s’ils sont pris sur les jetons. Net après croupier = revenu room − tarif horaire × heures.</p>
     </section>
     <section class="card sec">
+      <h2>Gains et pertes des joueurs</h2>
+      <div style="overflow-x:auto"><table class="tight"><thead><tr><th>Joueur</th><th class="n">Parties</th><th class="n hide-m">Investi</th><th class="n hide-m">Cash-outs</th><th class="n hide-m">Bonus reçus</th><th class="n">Résultat</th><th class="n hide-m">Depuis le début</th></tr></thead><tbody id="c-jr"></tbody></table></div>
+      <p class="note">Résultat = cash-outs − buy-ins − recaves + bonus reçus. Seuls les joueurs dont le cash-out est saisi sont comptés, partie en cours comprise.</p>
+    </section>
+    <section class="card sec">
       <h2>Croupiers</h2>
       <div style="overflow-x:auto"><table class="tight"><thead><tr><th>N°</th><th>Date</th><th>Croupier</th><th class="n hide-m">Tarif</th><th class="n">Heures</th><th class="n hide-m">Tips</th><th class="n">Total dû</th><th class="n hide-m">Coût room</th></tr></thead><tbody id="c-cr"></tbody></table></div>
       <p class="note">Total dû au croupier = tarif horaire × heures + tips. Coût pour la room = tarif horaire × heures (les tips sont payés par les joueurs).</p>
@@ -306,6 +311,10 @@ function compta(){
   $('c-parties').innerHTML=PY.length?PY.map(({p,k})=>`<tr><td>${p.numero}</td><td>${fd(p.date)}</td><td class="hide-m">${esc(p.lieu||'')}</td><td class="n">${k.js.length}</td><td class="n hide-m">${chf(k.jeu)}</td><td class="n ${cls(k.rev)}">${sg(k.rev)}</td><td class="n ${cls(k.net)}"><b>${sg(k.net)}</b></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Aucune partie terminée en '+annee+'.</td></tr>';
   const crs=PA.filter(p=>p.date.startsWith(annee)&&(p.croupier_nom||p.croupier_tarif!=null||n(p.tips)));
   $('c-cr').innerHTML=crs.length?crs.map(p=>{const k=calc(p);return`<tr><td>${p.numero}</td><td>${fd(p.date)}${p.statut==='en_cours'?' <span class="warn">en cours</span>':''}</td><td>${esc(p.croupier_nom||'–')}</td><td class="n hide-m">${p.croupier_tarif!=null?chf(+p.croupier_tarif)+'/h':'–'}</td><td class="n">${k.h!=null?k.h.toFixed(2).replace('.',',')+' h':'–'}</td><td class="n hide-m">${chf(k.tips)}${p.tips_sur_jetons?'':' <span class="mute">(hors jetons)</span>'}</td><td class="n"><b>${chf(k.du)}</b></td><td class="n hide-m">${chf(k.cout)}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Aucun croupier en '+annee+'.</td></tr>';
+  const agg=y=>{const m={};PA.filter(p=>!y||p.date.startsWith(y)).forEach(p=>{J.filter(j=>j.partie===p.id&&j.cashout!=null).forEach(j=>{const bo=B.filter(b=>b.partie===p.id&&b.joueur===j.joueur).reduce((a,b)=>a+n(b.montant),0),inv=n(j.buyin)+n(j.recaves),o=m[j.joueur]||(m[j.joueur]={nb:0,inv:0,co:0,bo:0});o.nb++;o.inv+=inv;o.co+=n(j.cashout);o.bo+=bo})});Object.values(m).forEach(o=>o.r=o.co-o.inv+o.bo);return m};
+  const JY=agg(annee),JA=agg(null),jr=Object.entries(JY).sort((a,b)=>b[1].r-a[1].r);
+  const jt=jr.reduce((t,[,o])=>({nb:t.nb+o.nb,inv:t.inv+o.inv,co:t.co+o.co,bo:t.bo+o.bo,r:t.r+o.r}),{nb:0,inv:0,co:0,bo:0,r:0});
+  $('c-jr').innerHTML=jr.length?jr.map(([nm,o])=>`<tr><td>${esc(nm)}</td><td class="n">${o.nb}</td><td class="n hide-m">${chf(o.inv)}</td><td class="n hide-m">${chf(o.co)}</td><td class="n hide-m">${o.bo?chf(o.bo):'–'}</td><td class="n ${cls(o.r)}"><b>${sg(o.r)}</b></td><td class="n hide-m ${cls(JA[nm].r)}">${sg(JA[nm].r)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td class="n">${jt.nb}</td><td class="n hide-m">${chf(jt.inv)}</td><td class="n hide-m">${chf(jt.co)}</td><td class="n hide-m">${chf(jt.bo)}</td><td class="n ${cls(jt.r)}"><b>${sg(jt.r)}</b></td><td class="n hide-m"></td></tr>`:'<tr><td colspan="7" class="empty">Aucun joueur avec cash-out en '+annee+'.</td></tr>';
   const A=row('',done,CH);
   $('c-all').innerHTML=[['Revenus des tables',chf(A.rev)],['Total charges',chf(A.tot)],['Résultat net','<b class="'+cls(A.net)+'">'+sg(A.net)+'</b>']].map(([a,b])=>`<div class="stat"><span class="mute">${a}</span><span>${b}</span></div>`).join('');
 }
