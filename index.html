@@ -535,7 +535,7 @@ dash.calc("a_ce_jour", {
   description: "Somme des écarts (heures nettes − objectif) jusqu'au dernier jour avec des heures saisies ; solde prévu en fin de ce mois ; jours ouvrés du mois encore vides après ce jour.",
   inputs: ["jours_m"],
   fn: (jours) => {
-    const saisis = jours.filter((j) => Number(j.heures) > 0);
+    const saisis = jours.filter((j) => Number(j.heures) !== 0);
     if (!saisis.length) return [];
     const dernier = saisis[saisis.length - 1].date;
     const solde = jours.filter((j) => j.date <= dernier).reduce((s, j) => s + Number(j.ecart), 0);
@@ -551,7 +551,7 @@ dash.calc("cumul", {
   description: "Écart cumulé jour après jour, du 1er novembre au dernier jour avec des heures saisies.",
   inputs: ["jours_m"],
   fn: (jours) => {
-    const saisis = jours.filter((j) => Number(j.heures) > 0);
+    const saisis = jours.filter((j) => Number(j.heures) !== 0);
     if (!saisis.length) return [];
     const dernier = saisis[saisis.length - 1].date;
     let s = 0;
