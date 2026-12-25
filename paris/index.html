@@ -166,7 +166,7 @@ td select{min-height:36px;padding:4px 10px;width:auto;border-radius:999px;font-s
       <div class="hero-num">
         <p class="hl">Bankroll actuelle</p>
         <p class="hv" id="k-bank">–</p>
-        <p class="hl"><span id="bk0">Bankroll de départ · 185,62 CHF</span><span id="k-bank2"></span></p>
+        <p class="hl"><span id="bk0">Bankroll de départ · 136,59 CHF</span><span id="k-bank2"></span></p>
       </div>
     </div>
     <div class="kpis">
@@ -286,7 +286,7 @@ let DEB='2027-01',DEBD='2027-01-01';const curM=()=>{const t=today().slice(0,7);r
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
-const START=185.62,GOAL=300;
+const START=136.59,GOAL=300;
 let defGoal=GOAL;const goalOf=m=>goals[m]||defGoal;
 let chartN=0,moves=[],cashVal='',cashId=null,ro_=false,per='',goals={},bets=[],start=START,db=null,lastDel=null,toastT;
 
