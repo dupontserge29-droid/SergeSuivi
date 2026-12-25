@@ -282,7 +282,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const eur=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' CHF';
 const sgn=n=>(n>0?'+':'')+eur(n);
 const LBL={open:'En cours',won:'Gagné',lost:'Perdu',void:'Remboursé',cash:'Cash-out'};
-let DEB='2027-01';const curM=()=>{const t=today().slice(0,7);return t<DEB?DEB:t};const fromDeb=a=>a.filter(x=>String(x.date||'')>=DEB);
+let DEB='2027-01',DEBD='2027-01-01';const curM=()=>{const t=today().slice(0,7);return t<DEB?DEB:t};const fromDeb=a=>a.filter(x=>String(x.date||'')>=DEBD);const debLbl=()=>{const [y,m,d]=DEBD.split('-');return 'Depuis le '+(+d===1?'1er':+d)+' '+new Date(+y,+m-1,1).toLocaleDateString('fr-FR',{month:'long'})+' '+y};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const [y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y.slice(2):''};
 
@@ -360,7 +360,7 @@ function render(){
     'k-open':()=>open.length?fxT(['Pari en cours','Cote','Mise','Gain possible'],open.map(b=>[(b.event||'Pari')+' · '+fdate(b.date),(+b.odds||0).toFixed(2).replace('.',','),eur(+b.stake||0),eur((+b.stake||0)*(+b.odds||0))]))+fxN('Total misé en attente : '+eur(openStake)+'.'):fxE('Aucun pari en cours.')
    }}
 
-  $('eyebrow').textContent=(!per?'Depuis janvier 2027':per.length===4?'Année '+per:monthName(per))+' · Serge Dupont';
+  $('eyebrow').textContent=(!per?debLbl():per.length===4?'Année '+per:monthName(per))+' · Serge Dupont';
   if(!all.length){$('subline').textContent=(per?perLabel(per)+', aucun pari.':'Aucun pari pour l\u2019instant.')+' Envoie-moi tes paris pour suivre ta bankroll.'}
   else{
     const pre=per?perLabel(per)+' : ':'';
@@ -420,7 +420,7 @@ function renderPeriods(every){
   $('segY').innerHTML=[['','Tout'],...years.map(v=>[v,v])].map(([v,l])=>`<button data-p="${esc(v)}" aria-pressed="${per===v}">${esc(l)}</button>`).join('');
   const short=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
   $('segM').innerHTML=short.map((l,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return `<button data-p="${m}" aria-pressed="${per===m}" class="${ms.has(m)?'has':'empty'}" title="${esc(monthName(m))}">${l}</button>`}).join('');
-  $('perlbl').textContent=!per?'Depuis janvier 2027':per.length===4?'Année '+per:monthName(per);
+  $('perlbl').textContent=!per?debLbl():per.length===4?'Année '+per:monthName(per);
 }
 function renderGoal(everyDone){
   const cur=curM(),m=per.length===7?per:cur;
@@ -586,7 +586,7 @@ const ld=local.load();bets=ld.bets||[];goals=ld.goals||{};moves=ld.moves||[];ren
   async function loadSB(){
     const [p,o,g,w]=await Promise.all([sbGet('paris?select=*&order=date,created'),sbGet('paris_objectifs?select=*'),sbGet('paris_reglages?select=*'),sbGet('paris_retraits?select=*&order=date').catch(()=>[])]);
     const k=JSON.stringify([p,o,g,w]);if(k===sig)return;sig=k;
-    const dg=g.find(r=>r.cle==='debut_mois');if(dg){const v=String(Math.round(+dg.valeur));DEB=v.slice(0,4)+'-'+v.slice(4,6)}
+    const dg=g.find(r=>r.cle==='debut_mois');if(dg){const v=String(Math.round(+dg.valeur));DEB=v.slice(0,4)+'-'+v.slice(4,6);DEBD=DEB+'-01'}const dd=g.find(r=>r.cle==='debut_date');if(dd){const v=String(Math.round(+dd.valeur));DEBD=v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8);DEB=DEBD.slice(0,7)}
     bets=fromDeb(p).map(r=>({id:r.id,date:r.date,sport:r.sport||'',event:r.event||'',pick:r.pick||'',book:r.book||'',odds:+r.odds,stake:+r.stake,status:r.status,cashout:r.cashout==null?undefined:+r.cashout,created:+r.created||0}));
     goals={};o.forEach(r=>goals[r.mois]=+r.objectif);
     moves=fromDeb(w).map(r=>({id:r.id,date:r.date,amount:+r.montant,note:r.note||''}));
